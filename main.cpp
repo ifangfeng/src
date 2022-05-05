@@ -276,6 +276,7 @@ int main()
             }
 
     //print out grid value
+    for
 
     
 }

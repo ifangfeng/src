@@ -1,4 +1,5 @@
 #vscode files
+.vscode/*
 *.json
 .DS_Store
 

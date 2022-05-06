@@ -11,12 +11,12 @@ template<class T> char* as_bytes(T& i)	// needed for binary I/O
 //Millennium Run galaxy catalog
 struct Particle
 {
-    double x, y, z;                             //position in Mpc/h;
-    double vx, vy, vz;                          //velocity in km/s;
-    double Mag_u, Mag_g, Mag_r, Mag_i, Mag_z;   //total galaxy magnitudes in (AB) standard SDSS filters
-    double BulgeMag_u, BulgeMag_g,
+    float x, y, z;                             //position in Mpc/h;
+    float vx, vy, vz;                          //velocity in km/s;
+    float Mag_u, Mag_g, Mag_r, Mag_i, Mag_z;   //total galaxy magnitudes in (AB) standard SDSS filters
+    float BulgeMag_u, BulgeMag_g,
            BulgeMag_r, BulgeMag_i, BulgeMag_z;  //bulge magnitude only
-    double StellarMass, BulgeMass, ColdGas, 
+    float StellarMass, BulgeMass, ColdGas, 
            HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
 };
 

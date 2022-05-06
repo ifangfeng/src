@@ -1,17 +1,20 @@
-#include <iostream>
-#include <vector>
-#include <string>
-#include <iomanip>
+#include<iostream>
+#include<vector>
+#include<string>
+#include<iomanip>
+#include<bitset>
 using namespace std;
 
-double foo()
-{
-    return 3.14;
-}
+
 
 int main()
 {
-    cout << reinterpret_cast<void*>(foo) << endl;
+    short x{18960};
+    
+    for(short i = 0; i < 19; ++i)
+    {
+        cout << i << "\t" << bitset<32>(x<<i) << " " << (x<<i) << '\t' << bitset<32>(x>>i) << " " << (x>>i) << endl;
+    }
 }
 
 

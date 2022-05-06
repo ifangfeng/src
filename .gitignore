@@ -1,5 +1,12 @@
+#vscode files
 *.json
 .DS_Store
 
 #object files
 *.o
+
+#binary without suffix
+main
+phi
+mini
+tiny

@@ -51,6 +51,11 @@ int main()
 
     string iwfname {DIREC + "/wfile/DaubechiesG" + to_string(phiGenus) + "Phi.bin"};
     ifstream iwfs{iwfname, ios_base::binary};
+    if(!iwfs) 
+    {   
+        cout << "!Reading " + iwfname + " with error..." << endl;
+        return 0;
+    }
 
     string ocfname {DIREC + "/output/Convl" + GENUS + RADII + RESOL + ".bin"};
     ofstream ocfs {ocfname};
@@ -77,15 +82,20 @@ int main()
     //---------------------------------------------------------------------------------------
     string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
     ifstream ifs {ipfname, ios_base::binary};
+    if(!ifs) 
+    {   
+        cout << "!Reading " + ipfname + " with error..." << endl;
+        return 0;
+    }
     
     string opfilename {DIREC + "/output/DensityField" + GENUS + RESOL + ".bin"};
     ofstream ofs {opfilename};
 
-    char Total;
-    bool a;
-    float x, y, z;                                 //position in Mpc/h;
-    float vx, vy, vz;                              //velocity in km/s;
-    float Mag_u, Mag_g,                            //total galaxy magnitudes in ----
+    
+    
+    float x, y, z;                                  //position in Mpc/h;
+    float vx, vy, vz;                               //velocity in km/s;
+    float Mag_u, Mag_g,                             //total galaxy magnitudes in ----
            Mag_r, Mag_i, Mag_z;                     //---- (AB) standard SDSS filters
     float BulgeMag_u, BulgeMag_g,
            BulgeMag_r, BulgeMag_i, BulgeMag_z;      //bulge magnitude only
@@ -96,9 +106,15 @@ int main()
 
     std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
 
-    ifs.read(as_bytes(Total), sizeof(short));
-    bitset<8> xx(Total);
-    cout << xx << endl;
+    /*
+    while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
+        BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
+        BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
+    {
+        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
+                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+    }*/
     
     while ( ifs.read(as_bytes(x),               sizeof(float)) &&
             ifs.read(as_bytes(y),               sizeof(float)) &&
@@ -130,15 +146,7 @@ int main()
     }
     
 
-    /*
-    while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
-        BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
-        BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
-    {
-        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
-                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
-                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
-    }*/
+    
     
 
     std::chrono::steady_clock::time_point end0 = std::chrono::steady_clock::now();
@@ -160,19 +168,19 @@ int main()
     //|||||||||||||||||||||||||||||||||||||||| sfc3d ||||||||||||||||||||||||||||||||||||||||
     //=======================================================================================
 
-    auto s = new double[L][L][L]();         //density field coefficients in v_j space
+    auto s = new double[L][L][L]();         // density field coefficients in v_j space
 
     std::chrono::steady_clock::time_point begin1 = std::chrono::steady_clock::now();
 
     for(int n = 0; n < p.size(); ++n)
     {
-        //rescale the particle coordinates to MRA framework
+        // rescale the particle coordinates to MRA framework
         double xx = p[n].x * ScaleFactor;
         double yy = p[n].y * ScaleFactor;
         double zz = p[n].z * ScaleFactor;
 
-        //get the 'Coarse' and 'Finer' coodinate, e.g. if
-        //position p == 63.25678, then c == 63, f == 256
+        // get the 'Coarse' and 'Finer' coodinate, e.g. if
+        // position p == 63.25678, then c == 63, f == 256
         int xxc = xx, xxf = SampRate * (xx - xxc);      
         int yyc = yy, yyf = SampRate * (yy - yyc);      
         int zzc = zz, zzf = SampRate * (zz - zzc);

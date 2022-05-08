@@ -14,12 +14,12 @@ phi: phi.o kernel.o fourier.o
 	$(CXX) $(CXXFLAGES) phi.o kernel.o fourier.o -o phi
 mini: minitest.o fourier.o
 	$(CXX) $(CXXFLAGES) minitest.o fourier.o -o mini
-tiny: tinytest.cpp
+tiny: tinytest.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) tinytest.cpp -o tiny
 
-main.o: main.cpp
+main.o: main.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) -c main.cpp
-phi.o: phi.cpp
+phi.o: phi.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) -c phi.cpp
 kernel.o: kernel.cpp
 	$(CXX) $(CXXFLAGES) -c kernel.cpp

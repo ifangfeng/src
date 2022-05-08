@@ -2,31 +2,36 @@
 #include<fstream>
 #include<vector>
 #include<string>
+#include<chrono>
 #include<iomanip>
 #include<bitset>
 #include"mracs.hpp"
 using namespace std;
 
-template<class T> void readBigEndian(ifstream& i, T& a)
-{
-    for(int n = sizeof(a) - 1; n >= 0 ; --n)
-    {
-        i.read(((char*) &a) + n, sizeof(char));
-    }
-}
+
 
 int main()
 {
     const string DIREC {"/Users/feng/Public"};
-    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
-    ifstream ifs {ipfname, ios_base::binary};
+    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.bin3"};
+    ifstream ifs {ipfname};
+    if(!ifs) 
+    {   
+        cout << "!Reading " + ipfname + " with error..." << endl;
+        return 0;
+    }
     
-    const int Nparam {23};                         //number of parameters, according to data, e.g.
+    
+    //const int NParameter {23};                         //number of parameters, according to data, e.g.
                                                     //counting elements {x,y,z,vx,vy,vz,Mass,...} == 23
-    short Ntotal;
-    readBigEndian(ifs, Ntotal);
+    int NParticle, NParameter;
+    readBigEndian(ifs, NParticle);
+    
+    
+    //cout << NParticle << endl;
+    //return 0;
 
-    float temp;
+    
     float x, y, z;                                 //position in Mpc/h;
     float vx, vy, vz;                              //velocity in km/s;
     float Mag_u, Mag_g,                            //total galaxy magnitudes in ----
@@ -36,55 +41,56 @@ int main()
     float StellarMass, BulgeMass, ColdGas, 
            HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
 
-    vector<Particle> p;
+    vector<Particle> p(NParticle);
+    Particle pt;
 
-    auto a = new float[Nparam][Nparam];
 
-    for(int i = 0; i < Nparam; ++i)
-        for(int j = 0; j < Ntotal; ++j)
-            {
-                readBigEndian(ifs, temp);
-                a[j][i] = temp;
-            }
-    for(int i = 0; i < Ntotal; ++i)
+    std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
+
+    /*
+    while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
+        BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
+        BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
     {
-        x               = a[i][0];
-        y               = a[i][1];
-        z               = a[i][2];
-        vx              = a[i][3];
-        vy              = a[i][4];
-        vz              = a[i][5];
-        Mag_u           = a[i][6];
-        Mag_g           = a[i][7];
-        Mag_r           = a[i][8];
-        Mag_i           = a[i][9];
-        Mag_z           = a[i][10];
-        BulgeMag_u      = a[i][11];
-        BulgeMag_g      = a[i][12];
-        BulgeMag_r      = a[i][13];
-        BulgeMag_i      = a[i][14];
-        BulgeMag_z      = a[i][15];
-        StellarMass     = a[i][16];
-        BulgeMass       = a[i][17];
-        ColdGas         = a[i][18];
-        HotGas          = a[i][19];
-        EjectedMass     = a[i][20];
-        BlackHoleMass   = a[i][21];
-        Sfr             = a[i][22];
+        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
+                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+    }
+    */
 
-        p.push_back(Particle{x, y, z,
-            vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
-            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
-            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+    
+    auto a = new float[NParticle][NParameter];
+
+    for(int i = 0; i < p[0].size(); ++i)
+        for(int j = 0; j < NParticle; ++j)
+            {
+                readBigEndian(ifs, a[j][i]);
+                //ifs.read((char*) &a[j][i], sizeof(float));
+            }
+    
+    
+    std::chrono::steady_clock::time_point end0 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 0 Read in Particles = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
+    << "[ms]" << std::endl;
+    
+    std::chrono::steady_clock::time_point begin1 = std::chrono::steady_clock::now();
+    for(int i = 0; i < NParticle; ++i)
+    {
+        p[i].init(&a[i][0]);
     }
     delete[] a;
-
+    std::chrono::steady_clock::time_point end1 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 1 Read in Particles = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
+    << "[ms]" << std::endl;
     
-    cout << p[1].vx << " " << p[1].vy << " " << p[1].vz << " " << p[1].x << endl;
+    //cout << NParticle << endl;
     cout << p.size() << endl;
-    cout << p[p.size()-1].vx << " " << p[p.size()-1].vy << " " << p[p.size()-1].vz <<  endl;
+    cout << p[p.size()-1].vx << endl;
     
     
+ 
     
 }
 

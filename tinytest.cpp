@@ -24,8 +24,7 @@ int main()
     
     //const int NParameter {23};                         //number of parameters, according to data, e.g.
                                                     //counting elements {x,y,z,vx,vy,vz,Mass,...} == 23
-    int NParticle, NParameter;
-    readBigEndian(ifs, NParticle);
+    
     
     
     //cout << NParticle << endl;
@@ -41,8 +40,8 @@ int main()
     float StellarMass, BulgeMass, ColdGas, 
            HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
 
-    vector<Particle> p(NParticle);
-    Particle pt;
+    
+    
 
 
     std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
@@ -57,6 +56,10 @@ int main()
                             BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
     }
     */
+
+    int NParticle, NParameter;
+    readBigEndian(ifs, NParticle);
+    vector<Particle> p(NParticle);
 
     
     auto a = new float[NParticle][NParameter];

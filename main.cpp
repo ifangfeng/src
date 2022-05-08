@@ -10,6 +10,7 @@
 
 using namespace std;
 
+#define INASCII 0
 
 int main()
 {
@@ -92,30 +93,55 @@ int main()
     ofstream ofs {opfilename};
 
     
-    
-    float x, y, z;                                  //position in Mpc/h;
-    float vx, vy, vz;                               //velocity in km/s;
-    float Mag_u, Mag_g,                             //total galaxy magnitudes in ----
-           Mag_r, Mag_i, Mag_z;                     //---- (AB) standard SDSS filters
-    float BulgeMag_u, BulgeMag_g,
-           BulgeMag_r, BulgeMag_i, BulgeMag_z;      //bulge magnitude only
-    float StellarMass, BulgeMass, ColdGas, 
-           HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
-
-    vector<Particle> p;
-
-    std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
-
-    /*
-    while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
-        BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
-        BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
+    if(INASCII)
     {
-        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
-                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
-                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
-    }*/
+        float x, y, z;                               //position in Mpc/h;
+        float vx, vy, vz;                            //velocity in km/s;
+        float Mag_u, Mag_g,                          //total galaxy magnitudes in ----
+            Mag_r, Mag_i, Mag_z;                     //---- (AB) standard SDSS filters
+        float BulgeMag_u, BulgeMag_g,
+            BulgeMag_r, BulgeMag_i, BulgeMag_z;      //bulge magnitude only
+        float StellarMass, BulgeMass, ColdGas, 
+            HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
+
+        vector<Particle> p;
+
+        while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
+            BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
+            BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
+        {
+            p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+                                BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
+                                BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+        }
+    }
+    else
+    {
+        int NParticle, NParameter;
+        readBigEndian(ifs, NParticle);
+        vector<Particle> p(NParticle);
+        NParameter = p[0].size();
+        
+        auto a = new float[NParticle][NParameter];
+
+        for(int i = 0; i < NParameter; ++i)
+            for(int j = 0; j < NParticle; ++j)
+                {
+                    readBigEndian(ifs, a[j][i]);
+                }
+
+        for(int i = 0; i < NParticle; ++i)
+        {
+            p[i].init(&a[i][0]);
+        }
+        
+        delete[] a;
+    }
+
+
+
     
+    /*
     while ( ifs.read(as_bytes(x),               sizeof(float)) &&
             ifs.read(as_bytes(y),               sizeof(float)) &&
             ifs.read(as_bytes(z),               sizeof(float)) &&
@@ -144,9 +170,10 @@ int main()
                             BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                             BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
     }
+    */
     
 
-    
+    std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
     
 
     std::chrono::steady_clock::time_point end0 = std::chrono::steady_clock::now();

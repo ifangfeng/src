@@ -65,3 +65,34 @@ struct Particle
 double WindowFunction_Shell(double R, double ki, double kj, double kk);
 double WindowFunction_Sphere(double R, double ki, double kj, double kk);
 double WindowFunction_Gaussian(double R, double ki, double kj, double kk);
+
+/*
+    while ( ifs.read(as_bytes(x),               sizeof(float)) &&
+            ifs.read(as_bytes(y),               sizeof(float)) &&
+            ifs.read(as_bytes(z),               sizeof(float)) &&
+            ifs.read(as_bytes(vx),              sizeof(float)) &&
+            ifs.read(as_bytes(vy),              sizeof(float)) &&
+            ifs.read(as_bytes(vz),              sizeof(float)) &&
+            ifs.read(as_bytes(Mag_u),           sizeof(float)) &&
+            ifs.read(as_bytes(Mag_g),           sizeof(float)) &&
+            ifs.read(as_bytes(Mag_r),           sizeof(float)) &&
+            ifs.read(as_bytes(Mag_i),           sizeof(float)) &&
+            ifs.read(as_bytes(Mag_z),           sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMag_u),      sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMag_g),      sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMag_r),      sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMag_i),      sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMag_z),      sizeof(float)) &&
+            ifs.read(as_bytes(StellarMass),     sizeof(float)) &&
+            ifs.read(as_bytes(BulgeMass),       sizeof(float)) &&
+            ifs.read(as_bytes(ColdGas),         sizeof(float)) &&
+            ifs.read(as_bytes(HotGas),          sizeof(float)) &&
+            ifs.read(as_bytes(EjectedMass),     sizeof(float)) &&
+            ifs.read(as_bytes(BlackHoleMass),   sizeof(float)) &&
+            ifs.read(as_bytes(Sfr),             sizeof(float)) )
+    {
+        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
+                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+    }
+    */

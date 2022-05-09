@@ -81,20 +81,35 @@ int main()
     //----- Millennium Run galaxy catalog, croton_etal
     //----- https://wwwmpa.mpa-garching.mpg.de/galform/agnpaper/
     //---------------------------------------------------------------------------------------
-    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
+
+    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.bin"};
+    string extension = ipfname.substr(ipfname.find_last_of(".") + 1);
+
     ifstream ifs {ipfname, ios_base::binary};
     if(!ifs) 
     {   
         cout << "!Reading " + ipfname + " with error..." << endl;
         return 0;
     }
-    
+
     string opfilename {DIREC + "/output/DensityField" + GENUS + RESOL + ".bin"};
     ofstream ofs {opfilename};
+    if(!ofs) 
+    {   
+        cout << "!Opening " + opfilename + " with error..." << endl;
+        return 0;
+    }
 
+
+    std::chrono::steady_clock::time_point begin0, end0;
+
+    vector<Particle> p;
     
-    if(INASCII)
+    if(extension=="ascii"||extension=="ASCII")       // read if in ASCII
     {
+        cout << "Reading ASCII file..." << endl;
+        begin0 = std::chrono::steady_clock::now();
+
         float x, y, z;                               //position in Mpc/h;
         float vx, vy, vz;                            //velocity in km/s;
         float Mag_u, Mag_g,                          //total galaxy magnitudes in ----
@@ -104,7 +119,6 @@ int main()
         float StellarMass, BulgeMass, ColdGas, 
             HotGas, EjectedMass, BlackHoleMass, Sfr; //all mass in 10^10Msun/h, Sfr in Msun/yr
 
-        vector<Particle> p;
 
         while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
             BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
@@ -114,82 +128,56 @@ int main()
                                 BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                                 BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
         }
+
+        end0 = std::chrono::steady_clock::now();
+    }
+    else if(extension=="bin"||extension=="BIN")      // if in binary
+    {
+        cout << "Reading binary file..." << endl;
+        begin0 = std::chrono::steady_clock::now();
+        
+        unsigned int Total;
+        readBigEndian(ifs, Total);                  // read in header of file
+        p.resize(Total);
+        
+        Particle x;
+        int L = x.size();                           // number of parameter of each Particle
+        float* a = new float[Total * L];
+
+        for(int i = 0; i < L; ++i)
+            for(int j = 0; j < Total; ++j)
+                {
+                    readBigEndian(ifs, a[i+j*L]);   // read in all particle data
+                }                                   // it takes seconds of time
+        
+        for(int i = 0; i < Total; ++i)
+        {
+            p[i].init(&a[i*L]);                     // assign to vector p
+        }
+
+        delete[] a;
+        end0 = std::chrono::steady_clock::now();
     }
     else
     {
-        int NParticle, NParameter;
-        readBigEndian(ifs, NParticle);
-        vector<Particle> p(NParticle);
-        NParameter = p[0].size();
-        
-        auto a = new float[NParticle][NParameter];
-
-        for(int i = 0; i < NParameter; ++i)
-            for(int j = 0; j < NParticle; ++j)
-                {
-                    readBigEndian(ifs, a[j][i]);
-                }
-
-        for(int i = 0; i < NParticle; ++i)
-        {
-            p[i].init(&a[i][0]);
-        }
-        
-        delete[] a;
+        cout << "<" + ipfname + "> File has no valid extension, Abort " << endl;
+        return 0;
     }
 
-
-
-    
-    /*
-    while ( ifs.read(as_bytes(x),               sizeof(float)) &&
-            ifs.read(as_bytes(y),               sizeof(float)) &&
-            ifs.read(as_bytes(z),               sizeof(float)) &&
-            ifs.read(as_bytes(vx),              sizeof(float)) &&
-            ifs.read(as_bytes(vy),              sizeof(float)) &&
-            ifs.read(as_bytes(vz),              sizeof(float)) &&
-            ifs.read(as_bytes(Mag_u),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_g),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_r),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_i),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_z),           sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_u),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_g),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_r),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_i),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_z),      sizeof(float)) &&
-            ifs.read(as_bytes(StellarMass),     sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMass),       sizeof(float)) &&
-            ifs.read(as_bytes(ColdGas),         sizeof(float)) &&
-            ifs.read(as_bytes(HotGas),          sizeof(float)) &&
-            ifs.read(as_bytes(EjectedMass),     sizeof(float)) &&
-            ifs.read(as_bytes(BlackHoleMass),   sizeof(float)) &&
-            ifs.read(as_bytes(Sfr),             sizeof(float)) )
-    {
-        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
-                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
-                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
-    }
-    */
-    
-
-    std::chrono::steady_clock::time_point begin0 = std::chrono::steady_clock::now();
-    
-
-    std::chrono::steady_clock::time_point end0 = std::chrono::steady_clock::now();
     std::cout << "Time difference 0 Read in Particles = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
     << "[ms]" << std::endl;
 
     
 
-    cout << "Total= " << Total << endl;
-    cout << p[0].x << " " << p[0].y << " " << p[0].z << endl;
+    cout << p[0].x  << " " << p[0].y  << " " << p[0].z  << endl;
+    cout << p[0].vx << " " << p[0].vy << " " << p[0].vz << endl;
+    cout << p[p.size()-1].vx << " " << p[p.size()-1].vy << " " << p[p.size()-1].vz << endl;
     std::cout << "---Number of Particles: " << p.size() << std::endl;
     
 
 
-
+    /*
     
     //=======================================================================================
     //|||||||||||||||||||||||||||||||||||||||| sfc3d ||||||||||||||||||||||||||||||||||||||||
@@ -363,7 +351,7 @@ int main()
             }
 
     //print out grid value
-    
+    */
     
     
 }

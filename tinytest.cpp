@@ -106,6 +106,7 @@ int main()
     << "[ms]" << std::endl;
 
     cout << p.size() << endl;
+    cout << p[0].x  << " " << p[0].y  << " " << p[0].z  << endl;
     cout << p[0].vx << " " << p[0].vy << " " << p[0].vz << endl;
     cout << p[p.size()-1].vx << " " << p[p.size()-1].vy << " " << p[p.size()-1].vz << endl;
 

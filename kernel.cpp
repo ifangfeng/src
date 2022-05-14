@@ -17,13 +17,13 @@ double WindowFunction_Shell(double R, double ki, double kj, double kk)
     return sin(Phase)/Phase;
 };
 
-//sphere window function: 3[sin(kR)-kRcos(kR)]/(kR)^3
+//sphere window function: 4Pi*[sin(kR)-kRcos(kR)]/k^3
 double WindowFunction_Sphere(double R, double ki, double kj, double kk)
 {
     double k = sqrt(ki * ki + kj * kj + kk * kk);
-    if(k == 0) return 1.;
+    if(k == 0) return 4.*M_PI*pow(R,3)/3.;
     double Phase = TWOPI * k * R;
-    return 3*(sin(Phase)-Phase*cos(Phase))/pow(Phase,3);
+    return (sin(Phase)-Phase*cos(Phase))/(2*M_PI*M_PI*pow(k,3));
 };
 
 //Gaussian window function: e^(-(1/2)(kR)^2)

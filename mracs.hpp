@@ -1,4 +1,10 @@
+#include<iostream>
 #include"fourier.hpp"
+
+#ifndef RESOLUTION_J
+#define RESOLUTION_J 7
+//std::cout << "Using default resolution J = " << RESOLUTION_J << '\n';
+#endif
 
 
 // needed for binary I/O

@@ -3,6 +3,7 @@
 #include<string>
 #include<vector>
 #include<cmath>
+#include<random>
 #include<chrono>
 #include<utility>
 #include<bitset>
@@ -17,15 +18,18 @@ int main()
     
     //================================ evaluate constants ===================================
 
-    constexpr int J {7};                    //Multi-Resolution-Analysis (MRA) scale parameter
+    constexpr int J {0};                    //Multi-Resolution-Analysis (MRA) scale parameter
     constexpr int L {1<<J};                 //MRA space length
     constexpr int L2{L<<1};
     constexpr int N {L*L*L};
     const int C {0};                        //window function, 0:shell, 1:sphere, 2:Gaussian
-    const int R {8};                        //window radius R in Mpc/h
+    const double R {8};                        //window radius R in Mpc/h
     const double SimBoxL {62.5};            //simulation box length in Mpc/h
     const double ScaleFactor {L/SimBoxL};   //used to rescale particle coordinates
 
+    std::cout << "---------------------------------------------------" << std::endl;
+    std::cout << "------------------ MRA_CS Starting... -------------" << std::endl;
+    std::cout << "---------------------------------------------------" << std::endl;
     std::cout << "---Grid 3d L = "<< L << "^3"<< std::endl;
 
     //=======================================================================================
@@ -74,7 +78,8 @@ int main()
         phi.push_back(temp);
     }
     
-    std::cout << "---Wavelet phi supports: " << phiSupport << '\n';
+    std::cout << "---Daubechies phi genus: " << phiGenus << std::endl;
+    std::cout << "---Wavelet phi supports: [0," << phiSupport << ") \n";
     std::cout << "---Sampling points: " << phi.size() << '\n';
     
     
@@ -86,7 +91,7 @@ int main()
     //----- https://wwwmpa.mpa-garching.mpg.de/galform/agnpaper/
     //---------------------------------------------------------------------------------------
 
-    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.bin"};
+    string ipfname {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
     ifstream ifs {ipfname, ios_base::binary};
     if(!ifs) 
     {   
@@ -101,13 +106,11 @@ int main()
         return 0;
     }
 
-    //---------------------------------------------------------------------------------------
-
     vector<Particle> p;
 
     std::chrono::steady_clock::time_point begin0, end0;
     string extension = ipfname.substr(ipfname.find_last_of(".") + 1);
-
+    //---------------------------------------------------------------------------------------
     //---------------------------------read if in ASCII--------------------------------------
     if(extension=="ascii"||extension=="ASCII")
     {
@@ -135,13 +138,14 @@ int main()
 
         end0 = std::chrono::steady_clock::now();
     }
+    //---------------------------------------------------------------------------------------
     //---------------------------------if in binary------------------------------------------
     else if(extension=="bin"||extension=="BIN")
     {
         cout << "Reading binary file..." << endl;
         begin0 = std::chrono::steady_clock::now();
         
-        unsigned int Total;
+        unsigned short Total;
         readBigEndian(ifs, Total);                  // read in header of file
         p.resize(Total);
         
@@ -164,18 +168,21 @@ int main()
         end0 = std::chrono::steady_clock::now();
     }
     //---------------------------------------------------------------------------------------
+    //---------------------------------invalid file------------------------------------------
     else
     {
         cout << "<" + ipfname + "> File has no valid extension, Abort " << endl;
         return 0;
     }
 
-    std::cout << "Time difference 0 Read in Particles = " 
-    << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
-    << "[ms]" << std::endl;
 
     std::cout << "---Number of Particles: " << p.size() << std::endl;
-    
+
+    std::cout << std::endl;
+
+    std::cout << "Time difference 0 Read Particles = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
+    << "[ms]" << std::endl;
 
 
     
@@ -228,8 +235,27 @@ int main()
                 //ofs << s[i][j][k] << '\t';
             }
 
-    std::cout << "sum= " << sum << std::endl;
+    //std::cout << "sum sfc3d = " << sum << std::endl;
     
+    /*
+    //print convl sfc
+    std::cout << "---s ----" << std::endl;
+    const int Lstride = L >> 2;
+
+    for(int i = 0; i < L; i += Lstride)
+    {
+        cout << "i= " << i << endl;
+        for(int j = 0; j < L; j += Lstride)
+        {
+            for(int k = 0; k < L; k += Lstride)
+            {
+                std::cout << s[i][j][k] << " ";
+            }
+            std::cout << endl;
+        }
+    }
+    std::cout << endl;
+    */
     //=****************************************************************************************************************************
     //=****************************************************************************************************************************
     //=****************************************************************************************************************************
@@ -250,7 +276,8 @@ int main()
     std::chrono::steady_clock::time_point begin2 = std::chrono::steady_clock::now();
     
 
-    const double DeltaXi = 1./L;
+    const double DeltaXi = 1./(L);
+    //cout << "R*ScaleFactor*L= " << R*ScaleFactor << " DeltaXi= " << DeltaXi << endl;
 
     auto w = new double[L][L][L]();         //window function coefficients in v_j space
     
@@ -258,16 +285,101 @@ int main()
         for(int j = 0; j < L; ++j)
             for(int k = 0; k < L; ++k)
                 w[i][j][k] = PowerPhi[i] * PowerPhi[j] * PowerPhi[k]
-                             * WindowFunction_Sphere(R, i*DeltaXi, j*DeltaXi, k*DeltaXi);
+                             * WindowFunction_Sphere(R*ScaleFactor, i*DeltaXi, j*DeltaXi, k*DeltaXi);
     
 
     std::chrono::steady_clock::time_point end2 = std::chrono::steady_clock::now();
     std::cout << "Time difference 2 wfc3d = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end2 - begin2).count()
     << "[ms]" << std::endl;
+    cout.precision(12);
+    /*
+    double sumt{0};
+    auto t = new double[L][L][L]();
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+            {
+                t[i][j][k] =  WindowFunction_Sphere(R*ScaleFactor, i*DeltaXi, j*DeltaXi, k*DeltaXi);
+                sumt += t[i][j][k];
+            }
 
+    std::cout << "---t---------------------t----" << std::endl;
+    
+    for(int i = 0; i < L; i += Lstride)
+    {
+        cout << "i= " << i << endl;
+        for(int j = 0; j < L; j += Lstride)
+        {
+            for(int k = 0; k < L; k += Lstride)
+            {
+                std::cout << t[i][j][k] << " ";
+            }
+            std::cout << endl;
+        }
+    }
+    std::cout << endl;
+    sumt /= N;
+    cout << "------------sumt= " << sumt << endl;
+    
+     //print convl wfc
+    std::cout << "---w ----" << std::endl;
+    for(int i = 0; i < L; i += Lstride)
+    {
+        cout << "i= " << i << endl;
+        for(int j = 0; j < L; j += Lstride)
+        {
+            for(int k = 0; k < L; k += Lstride)
+            {
+                std::cout << w[i][j][k] << " ";
+            }
+            std::cout << endl;
+        }
+    }
+    std::cout << endl;
+    
 
+    auto wc = new double[L][L][L2]();
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                wc[i][j][k*2] = w[i][j][k];
 
+    FFT3D_CUBIC(**wc, J, 0);
+
+    std::cout << "---FFT Backward wc ----" << std::endl;
+    //const int Lstride = L >> 2;
+
+    for(int i = 0; i < L; i += Lstride)
+    {
+        cout << "i= " << i << endl;
+        for(int j = 0; j < L; j += Lstride)
+        {
+            for(int k = 0; k < L; k += Lstride)
+            {
+                std::cout << wc[i][j][2*k]/N << " ";
+                std::cout << wc[i][j][2*k+1]/N << " ";
+            }
+            std::cout << endl;
+        }
+    }
+    std::cout << endl;
+
+    //print sum
+    double wsumr{0}, wsumi{0};
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+            {
+                wsumr += wc[i][j][2*k];
+                wsumi += wc[i][j][2*k+1];
+            }
+    wsumi /= N;
+    wsumr /= N;
+
+    cout << "wsumi= " << wsumi << endl << "wsumr= " << wsumr << endl;
+    cout << "average = " << wsumr/N << endl << "average should be: " << (4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
+    */
     //=======================================================================================
     //|||||||||||||||||||||||||||||||||| convl sfc: s^tidle 3d ||||||||||||||||||||||||||||||
     //=======================================================================================
@@ -279,7 +391,7 @@ int main()
         for(int j = 0; j < L; ++j)
             for(int k = 0; k < L; ++k)
                 sc[i][j][k*2] = s[i][j][k];
-    delete[] s;
+    //delete[] s;
     
 
     FFT3D_CUBIC(**sc, J, 1);
@@ -304,10 +416,11 @@ int main()
     
 
     //--------------------------------- write out convl sfc ----------------------------------
+    /*
     //check!
     //print convl sfc
     std::cout << "---FFT Backward sc ----" << std::endl;
-    const int Lstride = L >> 2;
+    //const int Lstride = L >> 2;
 
     for(int i = 0; i < L; i += Lstride)
     {
@@ -323,20 +436,21 @@ int main()
         }
     }
     std::cout << endl;
-
+    */
     //print sum
-    double sum2{0}, sumi{0};
+    double sumr{0}, sumi{0};
     for(int i = 0; i < L; ++i)
         for(int j = 0; j < L; ++j)
             for(int k = 0; k < L; ++k)
             {
-                sum2 += sc[i][j][2*k];
+                sumr += sc[i][j][2*k];
                 sumi += sc[i][j][2*k+1];
             }
-
-    sum2 /= N;
-    cout << "sum2= " << sum2 << endl << "average = " << sum2/N << endl;
-    cout << "average should be: " << sum/N << endl << "sumi= " << sumi/N << endl;
+    sumi /= N;
+    sumr /= N;
+    cout << endl;
+    cout << "sumi= " << sumi << endl << "sumr= " << sumr << endl;
+    cout << "average = " << sumr/N << endl << "average should be: " << p.size()*(4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
 
 
     //write out convl sfc
@@ -353,16 +467,17 @@ int main()
     //|||||||||||||||||||||||||||||||||||| Result interpret |||||||||||||||||||||||||||||||||
     //=======================================================================================
     //print out grid value
-    
+    default_random_engine e;
+    uniform_real_distribution<double> u(0,L);
     vector<double> result;
     for(int n = 0; n < p.size(); ++n)
     {
         double sum {0};
 
-        // rescale the particle coordinates to MRA framework
-        double xx = p[n].x * ScaleFactor;
-        double yy = p[n].y * ScaleFactor;
-        double zz = p[n].z * ScaleFactor;
+        //random coordinate (xx,yy,zz)
+        double xx = u(e);
+        double yy = u(e);
+        double zz = u(e);
 
         // get the 'Coarse' and 'Finer' coodinate, e.g. if
         // position p == 63.25678, then c == 63, f == 256
@@ -389,9 +504,10 @@ int main()
     Calcul /= result.size();
     cout << "Calculation of convolved Particle Numbers: " << Calcul << endl;
 
-    for(auto x : result) sigma_R += (x - Expect) * (x - Expect);
+    for(auto x : result) sigma_R += (x / Expect - 1) * (x / Expect - 1);
     sigma_R /= result.size();
-    cout << "sigma_" << R <<": " << sigma_R << endl;
+    cout << "sigma_" << R <<": " << sqrt(sigma_R) << endl << endl;
+    
 }
 /*
     

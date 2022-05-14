@@ -35,6 +35,6 @@ minitest.o: minitest.cpp
 .PHONY: cleanall clean 
 
 cleanall: clean
-	rm -f main extract phi mini tiny
+	rm -f main extr phi mini tiny
 clean:
 	rm -f *.o

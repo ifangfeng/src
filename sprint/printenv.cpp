@@ -1,3 +1,4 @@
+//print environment variables
 #include<iostream>
 
 int main()

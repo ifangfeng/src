@@ -5,14 +5,83 @@
 #include<chrono>
 #include<iomanip>
 #include<bitset>
+//#include<cstdlib>
 #include"mracs.hpp"
 using namespace std;
 
-
+void hello()
+{
+    cout << "hello" << endl;
+}
 
 int main()
 {
-        //=======================================================================================
+    
+    
+    int PhiGenes;
+    int SampRate;
+    string WFileDir;
+    int ConvlKernel;
+    double KernelRadii;
+    string ParamFile {"param.txt"};
+
+#if not define(RESOLUTION_J)
+    constexpr int L {1<<RESOLUTION_J};
+#else
+    #define RESOLUTION_J 5
+    constexpr int L {1<<RESOLUTION_J};
+    cout << "Using default resolution J = " << RESOLUTION_J << endl;
+#endif
+    constexpr int N {L*L*L};
+    cout << L << endl;
+/*
+#ifdef RESOLUTION_J
+    hello();
+#endif
+    ifstream iprmfs (ParamFile);
+    if(!iprmfs)
+    {
+        cout << "Reading parameter file " + ParamFile + " with error, Abort " << endl;
+        return 0;
+    }
+    string temp, itemp;
+    while(iprmfs >> itemp)
+    {
+        if(itemp=="PhiGenes")
+        {
+            iprmfs >> temp;
+            PhiGenes = atoi(temp.c_str());
+        }
+        else if(itemp=="SampRate")
+        {
+            iprmfs >> temp;
+            SampRate = atoi(temp.c_str());
+        }
+        else if(itemp == "ConvlKernel")
+        {
+            iprmfs >> temp;
+            ConvlKernel = atoi(temp.c_str());
+        }
+        else if(itemp == "KernelRadii")
+        {
+            iprmfs >> temp;
+            KernelRadii = atof(temp.c_str());
+        }
+        else if(itemp == "WFileDir")
+            iprmfs >> WFileDir;
+        
+    }
+    
+
+    cout << PhiGenes << endl;
+    cout << SampRate << endl;
+    cout << WFileDir << endl;
+    cout << ConvlKernel << endl;
+    cout << KernelRadii << endl;
+    */
+}
+/*
+    //=======================================================================================
     //|||||||||||||||||||||||||||||||| read in particle data ||||||||||||||||||||||||||||||||
     //=======================================================================================
     //----- Millennium Run galaxy catalog, croton_etal
@@ -110,7 +179,7 @@ int main()
     cout << p[0].vx << " " << p[0].vy << " " << p[0].vz << endl;
     cout << p[p.size()-1].vx << " " << p[p.size()-1].vy << " " << p[p.size()-1].vz << endl;
 
-}
+*/
     //const int NParameter {23};                         //number of parameters, according to data, e.g.
                                                     //counting elements {x,y,z,vx,vy,vz,Mass,...} == 23
     

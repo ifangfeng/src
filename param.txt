@@ -1,0 +1,12 @@
+%---Daubechies Wavelet (Use Scaling function only)
+PhiGenus                        2
+SampRate                        1000
+WFileDir                        ../wfile
+
+%---Particle data
+FileDir                         ../simdata/croton_etal/
+FileName                        croton_etal.ugriz.mini.bin
+
+%---Convolution Kernel
+ConvlKernel                     0 % Kernel type, 0 : Shell 1 : Sphere 2 : Gaussian
+KernelRadii                     8.3 % Mpc/h

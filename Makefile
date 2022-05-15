@@ -1,6 +1,7 @@
 #makefile for main, extr, phi, minitest and tinytest
 CXX = clang++
-CXXFLAGES = -std=c++11
+CXXSTD = -std=c++11
+CXXFLAGES = -std=c++11 -O3 -c
 
 
 #SRCS=tool.cc support.cc
@@ -9,28 +10,28 @@ all: main extr phi mini tiny
 .PHONY: all
 
 main: main.o kernel.o fourier.o
-	$(CXX) $(CXXFLAGES) main.o kernel.o fourier.o -o main
+	$(CXX) $(CXXSTD) main.o kernel.o fourier.o -o main
 extr: extract.o
-	$(CXX) $(CXXFLAGES) extract.o -o extr
+	$(CXX) $(CXXSTD) extract.o -o extr
 phi: phi.o kernel.o fourier.o
-	$(CXX) $(CXXFLAGES) phi.o kernel.o fourier.o -o phi
+	$(CXX) $(CXXSTD) phi.o kernel.o fourier.o -o phi
 mini: minitest.o fourier.o
-	$(CXX) $(CXXFLAGES) minitest.o fourier.o -o mini
+	$(CXX) $(CXXSTD) minitest.o fourier.o -o mini
 tiny: tinytest.cpp mracs.hpp
-	$(CXX) $(CXXFLAGES) tinytest.cpp -o tiny
+	$(CXX) $(CXXSTD) tinytest.cpp -o tiny
 
 main.o: main.cpp mracs.hpp
-	$(CXX) $(CXXFLAGES) -c main.cpp
+	$(CXX) $(CXXFLAGES) main.cpp
 extract.o: extract.cpp
-	$(CXX) $(CXXFLAGES) -c extract.cpp
+	$(CXX) $(CXXFLAGES) extract.cpp
 phi.o: phi.cpp mracs.hpp
-	$(CXX) $(CXXFLAGES) -c phi.cpp
+	$(CXX) $(CXXFLAGES) phi.cpp
 kernel.o: kernel.cpp
-	$(CXX) $(CXXFLAGES) -c kernel.cpp
+	$(CXX) $(CXXFLAGES) kernel.cpp
 fourier.o: fourier.cpp
-	$(CXX) $(CXXFLAGES) -c fourier.cpp
+	$(CXX) $(CXXFLAGES) fourier.cpp
 minitest.o: minitest.cpp
-	$(CXX) $(CXXFLAGES) -c minitest.cpp
+	$(CXX) $(CXXFLAGES) minitest.cpp
 
 .PHONY: cleanall clean 
 

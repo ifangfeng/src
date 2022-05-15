@@ -18,7 +18,7 @@ int main()
     
     //================================ evaluate constants ===================================
 
-    constexpr int J {0};                    //Multi-Resolution-Analysis (MRA) scale parameter
+    constexpr int J {7};                    //Multi-Resolution-Analysis (MRA) scale parameter
     constexpr int L {1<<J};                 //MRA space length
     constexpr int L2{L<<1};
     constexpr int N {L*L*L};
@@ -39,7 +39,7 @@ int main()
     //---- interval [0, 2X-1] with sampling rate 1000 points per unit length (points / 1)
     //---------------------------------------------------------------------------------------
     
-    const int phiGenus   {2};                     //Daubechies Wavelet Genus n
+    const int phiGenus   {10};                     //Daubechies Wavelet Genus n
     const int phiStart   {0};                     //Wavelet Phi0() has compact support, 
     const int phiEnd     {2*phiGenus - 1};        //start in x == 0, end in phi_end == 2n-1
     const int phiSupport {phiEnd - phiStart};     //Wavelet Phi0() has compact support 
@@ -72,7 +72,6 @@ int main()
     double temp;
 
     vector<double> phi;
-
     while (iwfs.read(as_bytes(temp), sizeof(double)))
     {
         phi.push_back(temp);
@@ -109,9 +108,17 @@ int main()
     vector<Particle> p;
 
     std::chrono::steady_clock::time_point begin0, end0;
+
     string extension = ipfname.substr(ipfname.find_last_of(".") + 1);
+    string ministr   = ipfname.substr(ipfname.find_last_of(".") - strlen("mini"), strlen("mini"));
+
+    int miniflag = (ministr=="mini") ? 1 : 0;
+
+    //cout << ministr << " " << miniflag << endl;
+    
     //---------------------------------------------------------------------------------------
     //---------------------------------read if in ASCII--------------------------------------
+    //---------------------------------------------------------------------------------------
     if(extension=="ascii"||extension=="ASCII")
     {
         cout << "Reading ASCII file..." << endl;
@@ -140,14 +147,25 @@ int main()
     }
     //---------------------------------------------------------------------------------------
     //---------------------------------if in binary------------------------------------------
+    //---------------------------------------------------------------------------------------
     else if(extension=="bin"||extension=="BIN")
     {
         cout << "Reading binary file..." << endl;
         begin0 = std::chrono::steady_clock::now();
         
-        unsigned short Total;
-        readBigEndian(ifs, Total);                  // read in header of file
-        p.resize(Total);
+        unsigned int Total;                         // read in header of file
+        if(miniflag)
+        {
+            unsigned short x;
+            readBigEndian(ifs, x);
+            Total = x;
+        }
+        else
+        {
+            readBigEndian(ifs, Total);
+        }
+
+        p.resize(Total);                            // vector of Particles p
         
         Particle x;
         int L = x.size();                           // number of parameter of each Particle
@@ -156,7 +174,7 @@ int main()
         for(int i = 0; i < L; ++i)
             for(int j = 0; j < Total; ++j)
                 {
-                    readBigEndian(ifs, a[i+j*L]);   // read in all particle data
+                    readBigEndian(ifs, a[i+j*L]);   // read all particle data
                 }                                   // it takes seconds of time
         
         for(int i = 0; i < Total; ++i)
@@ -169,6 +187,7 @@ int main()
     }
     //---------------------------------------------------------------------------------------
     //---------------------------------invalid file------------------------------------------
+    //---------------------------------------------------------------------------------------
     else
     {
         cout << "<" + ipfname + "> File has no valid extension, Abort " << endl;
@@ -223,8 +242,13 @@ int main()
     std::cout << "Time difference 1 sfc3d = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
     << "[ms]" << std::endl;
+
+    cout << s[7][9][10] << endl;
+    cout << endl;
     
-    //--------------------------------- write out s -----------------------------------
+    //---------------------------------------------------------------------------------------
+    //------------------------------------ write out s --------------------------------------
+    //---------------------------------------------------------------------------------------
     double sum {0};
     for(int i = 0; i < L; ++i)
         for(int j = 0; j < L; ++j)
@@ -256,10 +280,6 @@ int main()
     }
     std::cout << endl;
     */
-    //=****************************************************************************************************************************
-    //=****************************************************************************************************************************
-    //=****************************************************************************************************************************
-    //=****************************************************************************************************************************
     
 
     //=======================================================================================
@@ -378,7 +398,8 @@ int main()
     wsumr /= N;
 
     cout << "wsumi= " << wsumi << endl << "wsumr= " << wsumr << endl;
-    cout << "average = " << wsumr/N << endl << "average should be: " << (4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
+    cout << "average = " << wsumr/N << endl << "average should be: ";
+    cout << (4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
     */
     //=======================================================================================
     //|||||||||||||||||||||||||||||||||| convl sfc: s^tidle 3d ||||||||||||||||||||||||||||||
@@ -414,8 +435,9 @@ int main()
     << std::chrono::duration_cast<std::chrono::milliseconds>(end3 - begin3).count()
     << "[ms]" << std::endl;
     
-
-    //--------------------------------- write out convl sfc ----------------------------------
+    //---------------------------------------------------------------------------------------
+    //--------------------------------- write out convl sfc ---------------------------------
+    //---------------------------------------------------------------------------------------
     /*
     //check!
     //print convl sfc
@@ -450,7 +472,8 @@ int main()
     sumr /= N;
     cout << endl;
     cout << "sumi= " << sumi << endl << "sumr= " << sumr << endl;
-    cout << "average = " << sumr/N << endl << "average should be: " << p.size()*(4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
+    cout << "average = " << sumr/N << endl << "average should be: ";
+    cout << p.size()*(4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
 
 
     //write out convl sfc
@@ -507,6 +530,7 @@ int main()
     for(auto x : result) sigma_R += (x / Expect - 1) * (x / Expect - 1);
     sigma_R /= result.size();
     cout << "sigma_" << R <<": " << sqrt(sigma_R) << endl << endl;
+    
     
 }
 /*

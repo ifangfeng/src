@@ -9,76 +9,67 @@
 #include"mracs.hpp"
 using namespace std;
 
-void hello()
+vector<double> read_in_phi(const int phiGenus, const string DIREC)
 {
-    cout << "hello" << endl;
+    const int phiStart   {0};                     //Wavelet Phi0() has compact support, 
+    const int phiEnd     {2*phiGenus - 1};        //start in x == 0, end in phi_end == 2n-1
+    const int phiSupport {phiEnd - phiStart};     //Wavelet Phi0() has compact support 
+    const int SampRate   {1000};                  //Wavelet Phi sampling rate (points / 1)
+
+    vector<int> step(phiSupport);
+    for(int i = 0; i < phiSupport; ++i)
+        step[i] = i * SampRate;
+    
+    string iwfname {DIREC + "/wfile/DaubechiesG" + to_string(phiGenus) + "Phi.bin"};
+    ifstream iwfs{iwfname, ios_base::binary};
+    if(!iwfs) 
+    {   
+        cout << "!Reading " + iwfname + " with error..." << endl;
+        terminate();
+    }
+    
+    double temp;
+    vector<double> phi;
+    while (iwfs.read(as_bytes(temp), sizeof(double)))
+    {
+        phi.push_back(temp);
+    }
+    
+    phi.push_back(phiStart);
+    phi.push_back(phiEnd);
+
+    std::cout << "---Daubechies phi genus: " << phiGenus << std::endl;
+    std::cout << "---Wavelet phi supports: [0," << phiSupport << ") \n";
+    std::cout << "---Sampling points: " << phi.size() - 2 << '\n';
+
+    return phi;
 }
+
 
 int main()
 {
+    constexpr int J {5};                        //Multi-Resolution-Analysis (MRA) scale parameter
+    const double SimBoxL {62.5};                //simulation box length in Mpc/h
+    const double R {8};                         //window radius R in Mpc/h
+    const int KernlFunc {1};                    //window function, 0:shell, 1:sphere, 2:Gaussian
+    const int phiGenus {10};                     //Daubechies Wavelet Genus n
     
-    
-    int PhiGenes;
-    int SampRate;
-    string WFileDir;
-    int ConvlKernel;
-    double KernelRadii;
-    string ParamFile {"param.txt"};
 
-#if not define(RESOLUTION_J)
-    constexpr int L {1<<RESOLUTION_J};
-#else
-    #define RESOLUTION_J 5
-    constexpr int L {1<<RESOLUTION_J};
-    cout << "Using default resolution J = " << RESOLUTION_J << endl;
-#endif
+    const string DIREC {"/Users/feng/Public"};
+    const string MilleCata {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
+
+
+    constexpr int L {1<<J};                 //MRA space length
+    constexpr int L2{L<<1};
     constexpr int N {L*L*L};
-    cout << L << endl;
-/*
-#ifdef RESOLUTION_J
-    hello();
-#endif
-    ifstream iprmfs (ParamFile);
-    if(!iprmfs)
-    {
-        cout << "Reading parameter file " + ParamFile + " with error, Abort " << endl;
-        return 0;
-    }
-    string temp, itemp;
-    while(iprmfs >> itemp)
-    {
-        if(itemp=="PhiGenes")
-        {
-            iprmfs >> temp;
-            PhiGenes = atoi(temp.c_str());
-        }
-        else if(itemp=="SampRate")
-        {
-            iprmfs >> temp;
-            SampRate = atoi(temp.c_str());
-        }
-        else if(itemp == "ConvlKernel")
-        {
-            iprmfs >> temp;
-            ConvlKernel = atoi(temp.c_str());
-        }
-        else if(itemp == "KernelRadii")
-        {
-            iprmfs >> temp;
-            KernelRadii = atof(temp.c_str());
-        }
-        else if(itemp == "WFileDir")
-            iprmfs >> WFileDir;
-        
-    }
-    
 
-    cout << PhiGenes << endl;
-    cout << SampRate << endl;
-    cout << WFileDir << endl;
-    cout << ConvlKernel << endl;
-    cout << KernelRadii << endl;
-    */
+    auto s = double [L][L][L];
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+            {
+                s[i][j][k] += phi[i]*phi[j]*phi[k];
+            }
 }
 /*
     //=======================================================================================

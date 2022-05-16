@@ -1,9 +1,33 @@
+#include<iostream>
+#include<fstream>
+#include<string>
+#include<vector>
+#include<chrono>
+#include<cmath>
 #include"fourier.hpp"
+
 
 #ifndef TWOPI
 #define TWOPI M_PI*2
 #endif
 
+
+// needed for binary I/O
+template<class T> char* as_bytes(T& i)
+{
+    void* addr = &i;                            // get the address of the first byte
+                                                // of memory used to store the object
+    return static_cast<char*>(addr);            // treat that memory as bytes
+}
+
+// in case the .bin file store in diffrent endianness
+template<class T> void readBigEndian(std::ifstream& i, T& a)
+{
+    for(int n = sizeof(a) - 1; n >= 0 ; --n)
+    {
+        i.read(((char*) &a) + n, sizeof(char));
+    }
+}
 
 // Millennium Run galaxy catalog
 struct Particle
@@ -47,11 +71,7 @@ struct Particle
     }
 };
 
-
-struct Particle;
-
-// needed for read in simulation data
-template<class T> void readBigEndian(std::ifstream& i, T& a);
+// read in simulation data
 std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
 
 // kernel function declared
@@ -60,12 +80,11 @@ double WindowFunction_Sphere(double R, double ki, double kj, double kk);
 double WindowFunction_Gaussian(double R, double ki, double kj, double kk);
 
 // defined in mracs.cpp
-template<class T> char* as_bytes(T& i);
 std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC);
-template<class T> double* scaling_function_coefficients(std::vector<T>& p, std::vector<double>& phi, const int J , const double SimBoxL);
-double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
+double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<double>& phi, const int J , const double SimBoxL);
 double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
+double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
 double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
 double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius);
-template<class T> void inner_product0(T& v0, T& v1, int N);
+void inner_product0(double* v0, double* v1, int N);
 void specialized_convolution_3d(double* s, double* w, int J);

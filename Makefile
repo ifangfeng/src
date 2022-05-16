@@ -1,14 +1,15 @@
 #makefile for main, extr, phi, minitest and tinytest
 CXX = clang++
-CXXSTD = -std=c++11
 CXXFLAGES = -std=c++11 -O3 -c
-
+OBJS = mracs.o mracs_primary.o read_in_simdata.o kernel.o fourier.o
 
 #SRCS=tool.cc support.cc
 #OBJS=$(subst .cc,.o,$(SRCS))
-all: main extr phi mini tiny
+all: mracs main extr phi mini tiny
 .PHONY: all
 
+mracs: $(OBJS)
+	$(CXX) $(OBJS) -o mracs
 main: main.o kernel.o fourier.o
 	$(CXX) $(CXXSTD) main.o kernel.o fourier.o -o main
 extr: extract.o
@@ -20,6 +21,12 @@ mini: minitest.o fourier.o
 tiny: tinytest.cpp mracs.hpp
 	$(CXX) $(CXXSTD) tinytest.cpp -o tiny
 
+mracs.o: mracs.cpp mracs.hpp
+	$(CXX) $(CXXFLAGES) mracs.cpp
+mracs_primary.o: mracs_primary.cpp mracs.hpp
+	$(CXX) $(CXXFLAGES) mracs_primary.cpp
+read_in_simdata.o: read_in_simdata.cpp mracs.hpp
+	$(CXX) $(CXXFLAGES) read_in_simdata.cpp
 main.o: main.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) main.cpp
 extract.o: extract.cpp
@@ -36,6 +43,6 @@ minitest.o: minitest.cpp
 .PHONY: cleanall clean 
 
 cleanall: clean
-	rm -f main extr phi mini tiny
+	rm -f mracs main extr phi mini tiny
 clean:
 	rm -f *.o

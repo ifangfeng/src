@@ -1,25 +1,4 @@
-#include<iostream>
-#include<fstream>
-#include<string>
-#include<vector>
-#include<chrono>
 #include"mracs.hpp"
-
-
-template<class T> void readBigEndian(std::ifstream& i, T& a);
-struct Particle;
-std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
-
-
-// in case the .bin file store in diffrent endianness
-// it happens Millennium Run galaxy catalog use Big Endian
-template<class T> void readBigEndian(std::ifstream& i, T& a)
-{
-    for(int n = sizeof(a) - 1; n >= 0 ; --n)
-    {
-        i.read(((char*) &a) + n, sizeof(char));
-    }
-}
 
 
 

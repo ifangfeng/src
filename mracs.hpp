@@ -1,29 +1,9 @@
-#include<iostream>
 #include"fourier.hpp"
 
-#ifndef RESOLUTION_J
-#define RESOLUTION_J 7
-//std::cout << "Using default resolution J = " << RESOLUTION_J << '\n';
+#ifndef TWOPI
+#define TWOPI M_PI*2
 #endif
 
-
-// needed for binary I/O
-template<class T> char* as_bytes(T& i)
-{
-    void* addr = &i;                    // get the address of the first byte
-                                        // of memory used to store the object
-    return static_cast<char*>(addr);    // treat that memory as bytes
-}
-
-// in case the .bin file store in diffrent endianness
-// (it happens that Millennium Run galaxy catalog use Big Endian)
-template<class T> void readBigEndian(std::ifstream& i, T& a)
-{
-    for(int n = sizeof(a) - 1; n >= 0 ; --n)
-    {
-        i.read(((char*) &a) + n, sizeof(char));
-    }
-}
 
 // Millennium Run galaxy catalog
 struct Particle
@@ -67,38 +47,25 @@ struct Particle
     }
 };
 
-// kernel function declare
+
+struct Particle;
+
+// needed for read in simulation data
+template<class T> void readBigEndian(std::ifstream& i, T& a);
+std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
+
+// kernel function declared
 double WindowFunction_Shell(double R, double ki, double kj, double kk);
 double WindowFunction_Sphere(double R, double ki, double kj, double kk);
 double WindowFunction_Gaussian(double R, double ki, double kj, double kk);
 
-/*
-    while ( ifs.read(as_bytes(x),               sizeof(float)) &&
-            ifs.read(as_bytes(y),               sizeof(float)) &&
-            ifs.read(as_bytes(z),               sizeof(float)) &&
-            ifs.read(as_bytes(vx),              sizeof(float)) &&
-            ifs.read(as_bytes(vy),              sizeof(float)) &&
-            ifs.read(as_bytes(vz),              sizeof(float)) &&
-            ifs.read(as_bytes(Mag_u),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_g),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_r),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_i),           sizeof(float)) &&
-            ifs.read(as_bytes(Mag_z),           sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_u),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_g),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_r),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_i),      sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMag_z),      sizeof(float)) &&
-            ifs.read(as_bytes(StellarMass),     sizeof(float)) &&
-            ifs.read(as_bytes(BulgeMass),       sizeof(float)) &&
-            ifs.read(as_bytes(ColdGas),         sizeof(float)) &&
-            ifs.read(as_bytes(HotGas),          sizeof(float)) &&
-            ifs.read(as_bytes(EjectedMass),     sizeof(float)) &&
-            ifs.read(as_bytes(BlackHoleMass),   sizeof(float)) &&
-            ifs.read(as_bytes(Sfr),             sizeof(float)) )
-    {
-        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
-                            BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
-                            BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
-    }
-    */
+// defined in mracs.cpp
+template<class T> char* as_bytes(T& i);
+std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC);
+template<class T> double* scaling_function_coefficients(std::vector<T>& p, std::vector<double>& phi, const int J , const double SimBoxL);
+double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
+double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
+double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
+double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius);
+template<class T> void inner_product0(T& v0, T& v1, int N);
+void specialized_convolution_3d(double* s, double* w, int J);

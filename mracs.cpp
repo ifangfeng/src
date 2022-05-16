@@ -1,0 +1,326 @@
+#include<iostream>
+#include<fstream>
+#include<string>
+#include<vector>
+#include<chrono>
+#include<cmath>
+#include"mracs.hpp"
+
+
+template<class T> char* as_bytes(T& i);
+std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC);
+template<class T> double* scaling_function_coefficients(std::vector<T>& p, std::vector<double>& phi, const int J , const double SimBoxL);
+double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
+double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
+double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
+double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius);
+template<class T> void inner_product0(T& v0, T& v1, int N);
+void specialized_convolution_3d(double* s, double* w, int J);
+
+
+// needed for binary I/O
+template<class T> char* as_bytes(T& i)
+{
+    void* addr = &i;                    // get the address of the first byte
+                                        // of memory used to store the object
+    return static_cast<char*>(addr);    // treat that memory as bytes
+}
+
+//=======================================================================================
+//|||||||||||||||||||||||||||||| read in wavelets phi data ||||||||||||||||||||||||||||||
+//=======================================================================================
+//---- numerical value of Daubechies scaling function of genus X, locate in closed
+//---- interval [0, 2X-1] with sampling rate 1000 points per unit length (points / 1)
+//---------------------------------------------------------------------------------------
+std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC)
+{
+    const int phiStart   {0};                     //Wavelet Phi0() has compact support, 
+    const int phiEnd     {2*phiGenus - 1};        //start in x == 0, end in phi_end == 2n-1
+    const int phiSupport {phiEnd - phiStart};     //Wavelet Phi0() has compact support 
+    const int SampRate   {1000};                  //Wavelet Phi sampling rate (points / 1)
+
+    std::vector<int> step(phiSupport);
+    for(int i = 0; i < phiSupport; ++i)
+        step[i] = i * SampRate;
+    
+    std::string iwfname {DIREC + "/wfile/DaubechiesG" + std::to_string(phiGenus) + "Phi.bin"};
+    std::ifstream iwfs{iwfname, std::ios_base::binary};
+    if(!iwfs) 
+    {   
+        std::cout << "!Reading " + iwfname + " with error..." << std::endl;
+        std::terminate();
+    }
+    
+    double temp;
+    std::vector<double> phi;
+    while (iwfs.read(as_bytes(temp), sizeof(double)))
+    {
+        phi.push_back(temp);
+    }
+    
+    phi.push_back(phiStart);
+    phi.push_back(phiEnd);
+
+    std::cout << "---Daubechies phi genus: " << phiGenus << std::endl;
+    std::cout << "---Wavelet phi supports: [0," << phiSupport << ") \n";
+    std::cout << "---Sampling points: " << phi.size() - 2 << std::endl;
+
+    return phi;
+}
+
+//=======================================================================================
+//||||||||||||||| sfc3d (scaling function coefficients of density field) ||||||||||||||||
+//=======================================================================================
+template<class T> double* scaling_function_coefficients(std::vector<T>& p, std::vector<double>& phi, const int J , const double SimBoxL)
+{
+    const int L          = 1 << J;
+    const int phiStart   = phi[phi.size() - 2];
+    const int phiEnd     = phi[phi.size() - 1];
+    const int phiSupport = phiEnd - phiStart;
+    const int SampRate   = (phi.size() - 2) / phiSupport;
+    const double ScaleFactor {L/SimBoxL};   //used to rescale particle coordinates
+
+
+    auto s = new double[L*L*L]();         // density field coefficients in v_j space
+
+    std::vector<int> step(phiSupport);
+    for(int i = 0; i < phiSupport; ++i)
+        step[i] = i * SampRate;
+
+    std::chrono::steady_clock::time_point begin1 = std::chrono::steady_clock::now();
+
+    for(int n = 0; n < p.size(); ++n)
+    {
+        // rescale the particle coordinates to MRA framework
+        double xx = p[n].x * ScaleFactor;
+        double yy = p[n].y * ScaleFactor;
+        double zz = p[n].z * ScaleFactor;
+
+        // get the 'Coarse' and 'Finer' coodinate, e.g. if
+        // position p == 63.25678, then c == 63, f == 256
+        int xxc = xx, xxf = SampRate * (xx - xxc);      
+        int yyc = yy, yyf = SampRate * (yy - yyc);      
+        int zzc = zz, zzf = SampRate * (zz - zzc);
+
+        for(int i = 0; i < phiSupport; ++i)
+            for(int j = 0; j < phiSupport; ++j)
+                for(int k = 0; k < phiSupport; ++k)
+                {
+                    s[((xxc - i) & (L - 1)) * L * L+ ((yyc - j) & (L - 1)) * L + ((zzc - k) & (L - 1))] 
+                    += phi[xxf + step[i]] * phi[yyf + step[j]] * phi[zzf + step[k]];
+                }
+                    
+    }
+
+    std::chrono::steady_clock::time_point end1 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 1 sfc3d = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
+    << "[ms]" << std::endl;
+
+    return s;
+}
+
+//read in Real Value Vector v, return an array s, which store the continuous fourier
+//transform of v, located in frequency space [k0, k1) with N_k sampling points
+double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k)
+{
+    int N_x= v.size()-2;
+    double x0 = v[v.size()-2];
+    double x1 = v[v.size()-1];
+    
+    //const double TWOPI {2*M_PI};
+    const double Delta_x {(x1-x0)/N_x};
+    const double Delta_k {(k1-k0)/N_k};
+
+    double Real, Image, Temp;
+    double Phase = -TWOPI * k0 * x0;
+    double DeltaPhase = -TWOPI * k0 * Delta_x;
+    
+    double* s = new double[N_k * 2]();
+    for(int i = 0; i < N_k; ++i)
+    {
+        for(int j = 0; j < N_x; ++j)
+        { 
+            Phase = -TWOPI * (k0 + i * Delta_k) * (x0 + j * Delta_x);
+            Real  = cos(Phase);
+            Image = sin(Phase);
+            Temp = v[j] * Delta_x;
+            s[2*i]   += Temp * Real;  //- v[2*j+1] * Image;
+            s[2*i+1] += Temp * Image; //+ v[2*j+1] * Real;
+        }
+    }
+    return s;
+}
+
+//faster but slightly less accuate than Spectrum1()
+double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k)
+{
+    int N_x = v.size()-2;
+    double x0 = v[v.size()-2];
+    double x1 = v[v.size()-1];
+    
+    //const double TWOPI {2*M_PI};
+    const double Delta_x {(x1-x0)/N_x};
+    const double Delta_k {(k1-k0)/N_k};
+
+    double Real, Image, Temp, Phase;
+    double PhaseOut = -TWOPI * k0 * x0;
+    double DeltaPhase = -TWOPI * k0 * Delta_x;
+    const double dPhaseOut = -TWOPI * Delta_k * x0;
+    const double dDeltaPhase = -TWOPI * Delta_k * Delta_x;
+    
+    double* s = new double[N_k * 2]();
+    for(int i = 0; i < N_k; ++i)
+    { 
+        for(int j = 0; j < N_x; ++j)
+        { 
+            Real  = cos(Phase);
+            Image = sin(Phase);
+            Temp = v[j] * Delta_x;
+            s[2*i]   += Temp * Real;  //- v[2*j+1] * Image;
+            s[2*i+1] += Temp * Image; //+ v[2*j+1] * Real;
+            Phase += DeltaPhase;
+        }
+        PhaseOut += dPhaseOut;
+        Phase = PhaseOut;
+        DeltaPhase += dDeltaPhase;
+    }
+    return s;
+}
+
+//read in Real Value Vector v, calculate its power spectrum located in 
+//frequency space [k0, k1) with N_k sampling points, return as array p[]
+double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k)
+{
+    double* s = Spectrum(v, k0, k1, N_k);
+    double* p = new double[N_k];
+    for(int i = 0; i < N_k; ++i)
+        p[i] = s[2*i] * s[2*i] + s[2*i+1] * s[2*i+1];
+    delete[] s;
+    return p;
+}
+
+
+//=======================================================================================
+//||||||||||||||| wfc3d (scaling function coefficients of window function) ||||||||||||||
+//=======================================================================================
+double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius)
+{
+    const int L {1<<J};
+    const double rescaleR {Radius * L / SimBoxL};
+
+    std::chrono::steady_clock::time_point begin2 = std::chrono::steady_clock::now();
+
+    double* PowerPhi = PowerSpectrum(phi, 0, 1, L);
+
+    auto w = new double[L*L*L]();         //window function coefficients in v_j space
+
+    const double DeltaXi = 1./(L);
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                w[i * L * L + j * L + k] = PowerPhi[i] * PowerPhi[j] * PowerPhi[k]
+                      * WindowFunction_Sphere(rescaleR, i*DeltaXi, j*DeltaXi, k*DeltaXi);
+    
+
+    std::chrono::steady_clock::time_point end2 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 2 wfc3d = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end2 - begin2).count()
+    << "[ms]" << std::endl;
+
+    return w;
+}
+
+
+//calculate two array's inner product and store result in the first one
+template<class T> void inner_product0(T& v0, T& v1, int N)
+{
+    for(int i = 0; i < N; ++i)
+        v0[i] *= v1[i];
+}
+
+//s and w are 3d real array, s in physical space while w in frequency space
+//convol == fftback(inner_product(fft(s), w)), Matrix3D == L*L*L , L == 2^J
+//convolution result store in s
+void specialized_convolution_3d(double* s, double* w, int J)
+{
+    const int L {1<<J};
+    const int N {L*L*L};
+
+    std::chrono::steady_clock::time_point begin3 = std::chrono::steady_clock::now();
+
+    auto sc = new double[N*2];
+    for(int i = 0; i < N; ++i)
+        sc[2*i] = s[i];
+    FFT3D_CUBIC(sc, J, 1);
+    for(int i = 0; i < N; ++i)
+    {
+        sc[2*i] *= w[i];
+        sc[2*i+1] *= w[i]; 
+    }
+    FFT3D_CUBIC(sc, J, 0);
+    for(int i = 0; i < N; ++i)
+        s[i] = sc[2*i]/N;
+
+    std::chrono::steady_clock::time_point end3 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 3 convol3d = "
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end3 - begin3).count()
+    << "[ms]" << std::endl;
+
+    delete[] sc;
+}
+
+
+/*
+void read_parameter()
+{
+    extern int PhiGenus;
+    extern int SampRate;
+    extern int ConvlKernel;
+    extern double KernelRadii;
+    extern string WFileDir;
+
+    string ParamFile {"param.txt"};
+
+    ifstream iprmfs (ParamFile);
+    if(!iprmfs)
+    {
+        cout << "Reading parameter file " + ParamFile + " with error, Abort " << endl;
+        //return 0;
+    }
+    string temp, itemp;
+    while(iprmfs >> itemp)
+    {
+        if(itemp=="PhiGenus")
+        {
+            iprmfs >> temp;
+            PhiGenus = atoi(temp.c_str());
+        }
+        else if(itemp=="SampRate")
+        {
+            iprmfs >> temp;
+            SampRate = atoi(temp.c_str());
+        }
+        else if(itemp == "ConvlKernel")
+        {
+            iprmfs >> temp;
+            ConvlKernel = atoi(temp.c_str());
+        }
+        else if(itemp == "KernelRadii")
+        {
+            iprmfs >> temp;
+            KernelRadii = atof(temp.c_str());
+        }
+        else if(itemp == "WFileDir")
+            iprmfs >> WFileDir;
+        
+    }
+
+    cout << PhiGenus << endl;
+    cout << SampRate << endl;
+    cout << WFileDir << endl;
+    cout << ConvlKernel << endl;
+    cout << KernelRadii << endl;
+    //return 1;
+}
+*/

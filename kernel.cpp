@@ -2,7 +2,6 @@
 
 #define TWOPI M_PI*2
 
-
 double WindowFunction_Shell(double R, double ki, double kj, double kk);
 double WindowFunction_Sphere(double R, double ki, double kj, double kk);
 double WindowFunction_Gaussian(double R, double ki, double kj, double kk);

@@ -5,7 +5,6 @@
 #include<cmath>
 #include<random>
 #include<chrono>
-#include<utility>
 #include<bitset>
 #include"mracs.hpp"
 
@@ -39,7 +38,7 @@ int main()
     //---- interval [0, 2X-1] with sampling rate 1000 points per unit length (points / 1)
     //---------------------------------------------------------------------------------------
     
-    const int phiGenus   {10};                     //Daubechies Wavelet Genus n
+    const int phiGenus   {2};                     //Daubechies Wavelet Genus n
     const int phiStart   {0};                     //Wavelet Phi0() has compact support, 
     const int phiEnd     {2*phiGenus - 1};        //start in x == 0, end in phi_end == 2n-1
     const int phiSupport {phiEnd - phiStart};     //Wavelet Phi0() has compact support 
@@ -243,7 +242,7 @@ int main()
     << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
     << "[ms]" << std::endl;
 
-    cout << s[7][9][10] << endl;
+    //cout << s[7][9][10] << endl;
     cout << endl;
     
     //---------------------------------------------------------------------------------------
@@ -312,7 +311,9 @@ int main()
     std::cout << "Time difference 2 wfc3d = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end2 - begin2).count()
     << "[ms]" << std::endl;
-    cout.precision(12);
+
+    //cout << w[7][9][10] << endl;
+    //cout.precision(12);
     /*
     double sumt{0};
     auto t = new double[L][L][L]();
@@ -476,6 +477,8 @@ int main()
     cout << p.size()*(4.*M_PI*pow(R*ScaleFactor,3)/3.)/N << endl;
 
 
+    
+
     //write out convl sfc
     for(int i = 0; i < L; ++i)
         for(int j = 0; j < L; ++j)
@@ -486,6 +489,10 @@ int main()
                 //ocfs << sc[i][j][k] << '\t';
             }
 
+
+    cout << s[0][0][0] << " " << s[0][0][1] << " " << s[0][0][2] << endl;
+    cout << s[1][2][3] << " " << s[1][2][4] << " " << s[1][4][2] << endl;
+    /*
     //=======================================================================================
     //|||||||||||||||||||||||||||||||||||| Result interpret |||||||||||||||||||||||||||||||||
     //=======================================================================================
@@ -531,7 +538,7 @@ int main()
     sigma_R /= result.size();
     cout << "sigma_" << R <<": " << sqrt(sigma_R) << endl << endl;
     
-    
+    */
 }
 /*
     

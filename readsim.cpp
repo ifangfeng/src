@@ -1,0 +1,139 @@
+#include<iostream>
+#include<fstream>
+#include<string>
+#include<vector>
+#include<chrono>
+#include"mracs.hpp"
+
+
+template<class T> void readBigEndian(std::ifstream& i, T& a);
+struct Particle;
+std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
+
+
+// in case the .bin file store in diffrent endianness
+// it happens Millennium Run galaxy catalog use Big Endian
+template<class T> void readBigEndian(std::ifstream& i, T& a)
+{
+    for(int n = sizeof(a) - 1; n >= 0 ; --n)
+    {
+        i.read(((char*) &a) + n, sizeof(char));
+    }
+}
+
+
+
+//=======================================================================================
+//|||||||||||||||||||||||||||||||| read in particle data ||||||||||||||||||||||||||||||||
+//=======================================================================================
+//----- Millennium Run galaxy catalog, croton_etal
+//----- https://wwwmpa.mpa-garching.mpg.de/galform/agnpaper/
+//---------------------------------------------------------------------------------------
+std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata)
+{
+    std::string ipfname {MilleCata};
+    std::ifstream ifs {ipfname, std::ios_base::binary};
+    if(!ifs) 
+    {   
+        std::cout << "!Reading " + ipfname + " with error..." << std::endl;
+        std::terminate();
+    }
+
+
+    std::vector<Particle> p;
+
+    std::chrono::steady_clock::time_point begin0, end0;
+
+    std::string extension = ipfname.substr(ipfname.find_last_of(".") + 1);
+    std::string ministr   = ipfname.substr(ipfname.find_last_of(".") - std::strlen("mini"), std::strlen("mini"));
+
+    int miniflag = (ministr=="mini") ? 1 : 0;
+    
+    //---------------------------------------------------------------------------------------
+    //================================== read if in ASCII ===================================
+    //---------------------------------------------------------------------------------------
+    if(extension=="ascii"||extension=="ASCII")
+    {
+        std::cout << "Reading ASCII file..." << std::endl;
+        begin0 = std::chrono::steady_clock::now();
+
+        float x, y, z;                              // position in Mpc/h;
+        float vx, vy, vz;                           // velocity in km/s;
+        float Mag_u, Mag_g,                         // total galaxy magnitudes in ----
+            Mag_r, Mag_i, Mag_z;                    // ---- (AB) standard SDSS filters
+        float BulgeMag_u, BulgeMag_g,
+            BulgeMag_r, BulgeMag_i, BulgeMag_z;     // bulge magnitude only
+        float StellarMass, BulgeMass, ColdGas, 
+            HotGas, EjectedMass, BlackHoleMass, Sfr;// all mass in 10^10Msun/h, Sfr in Msun/yr
+
+
+        while(ifs >> x >> y >> z >> vx >> vy >> vz >> Mag_u >> Mag_g >> Mag_r >> Mag_i >> Mag_z >>
+            BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
+            BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
+        {
+            p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+                                BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
+                                BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
+        }
+
+        end0 = std::chrono::steady_clock::now();
+    }
+    //---------------------------------------------------------------------------------------
+    //===================================== if in binary ====================================
+    //---------------------------------------------------------------------------------------
+    else if(extension=="bin"||extension=="BIN")
+    {
+        std::cout << "Reading binary file..." << std::endl;
+        begin0 = std::chrono::steady_clock::now();
+        
+        unsigned int Total;                         // read in header of file
+        if(miniflag)
+        {
+            unsigned short x;
+            readBigEndian(ifs, x);
+            Total = x;
+        }
+        else
+        {
+            readBigEndian(ifs, Total);
+        }
+
+        p.resize(Total);                            // vector of Particles p
+        
+        Particle x;
+        int L = x.size();                           // number of parameter of each Particle
+        float* a = new float[Total * L];
+
+        for(int i = 0; i < L; ++i)
+            for(int j = 0; j < Total; ++j)
+                {
+                    readBigEndian(ifs, a[i+j*L]);   // read all particle data
+                }                                   // it takes seconds of time
+        
+        for(int i = 0; i < Total; ++i)
+        {
+            p[i].init(&a[i*L]);                     // assign to vector p
+        }
+
+        delete[] a;
+        end0 = std::chrono::steady_clock::now();
+    }
+    //---------------------------------------------------------------------------------------
+    //===================================== invalid file ====================================
+    //---------------------------------------------------------------------------------------
+    else
+    {
+        std::cout << "<" + ipfname + "> File has no valid extension, Abort " << std::endl;
+        std::terminate();
+    }
+
+
+    std::cout << "---Number of Particles: " << p.size() << std::endl;
+
+    std::cout << "Time difference 0 Read Particles = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
+    << "[ms]" << std::endl;
+
+    return p;
+}
+

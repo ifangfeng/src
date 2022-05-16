@@ -2,43 +2,47 @@
 #include<fstream>
 #include<string>
 #include<vector>
-#include<cmath>
 #include<chrono>
-#include<utility>
+#include<cmath>
 #include<bitset>
 #include"mracs.hpp"
 
 using namespace std;
 
-vector<double> read_in_phi(const int phiGenus, const string DIREC);
-vector<Particle> read_in_Millennium_Run_galaxy_catalog(const string MilleCata);
-template<class T> double* scaling_function_coefficients(vector<T>& p, vector<double>& phi, const int L , const double SimBoxL);
 
 
 int main()
 {
-    constexpr int J {7};                        //Multi-Resolution-Analysis (MRA) scale parameter
-    const double SimBoxL {62.5};                //simulation box length in Mpc/h
-    const double R {8};                         //window radius R in Mpc/h
-    const int KernlFunc {1};                    //window function, 0:shell, 1:sphere, 2:Gaussian
-    const int phiGenus {10};                     //Daubechies Wavelet Genus n
+    const int Resolution    {7};                // MRA scale parameter J
+    const int phiGenusx     {2};                // Daubechies Wavelet Genus n
+    const int KernlFunc     {1};                // window function, 0:shell, 1:sphere, 2:Gaussian
+    const double Radius     {8};                // window radius R in Mpc/h
+    const double SimBoxL    {62.5};             // simulation box length in Mpc/h
     
+    
+
 
     const string DIREC {"/Users/feng/Public"};
     const string MilleCata {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
 
 
-    constexpr int L {1<<J};                 //MRA space length
-    constexpr int L2{L<<1};
-    constexpr int N {L*L*L};
-
-    auto phi = read_in_phi(phiGenus, DIREC);
+    auto phi = read_in_phi(phiGenusx, DIREC);
     auto p   = read_in_Millennium_Run_galaxy_catalog(MilleCata);
-    auto s   = scaling_function_coefficients(p, phi, L, SimBoxL);
+    
+    auto s   = scaling_function_coefficients(p, phi, Resolution, SimBoxL);
+    auto w   = window_function_coefficients(phi, Resolution, SimBoxL, Radius);
 
+    specialized_convolution_3d(s, w, Resolution);
+    /*
+    const int L {1<<Resolution};
+    cout << s[0] << " " << s[1] << " " << s[2] << endl;
+    cout << s[1*L*L+2*L+3] << " " << s[1*L*L+2*L+4] << " " << s[1*L*L+4*L+2] << endl;
+    cout << "haha" << endl;
+    */
+    
 }
 
-
+/*
 //=======================================================================================
 //|||||||||||||||||||||||||||||| read in wavelets phi data ||||||||||||||||||||||||||||||
 //=======================================================================================
@@ -108,7 +112,7 @@ vector<Particle> read_in_Millennium_Run_galaxy_catalog(const string MilleCata)
     int miniflag = (ministr=="mini") ? 1 : 0;
     
     //---------------------------------------------------------------------------------------
-    //---------------------------------read if in ASCII--------------------------------------
+    //================================== read if in ASCII ===================================
     //---------------------------------------------------------------------------------------
     if(extension=="ascii"||extension=="ASCII")
     {
@@ -137,7 +141,7 @@ vector<Particle> read_in_Millennium_Run_galaxy_catalog(const string MilleCata)
         end0 = std::chrono::steady_clock::now();
     }
     //---------------------------------------------------------------------------------------
-    //---------------------------------if in binary------------------------------------------
+    //===================================== if in binary ====================================
     //---------------------------------------------------------------------------------------
     else if(extension=="bin"||extension=="BIN")
     {
@@ -177,7 +181,7 @@ vector<Particle> read_in_Millennium_Run_galaxy_catalog(const string MilleCata)
         end0 = std::chrono::steady_clock::now();
     }
     //---------------------------------------------------------------------------------------
-    //---------------------------------invalid file------------------------------------------
+    //===================================== invalid file ====================================
     //---------------------------------------------------------------------------------------
     else
     {
@@ -188,26 +192,28 @@ vector<Particle> read_in_Millennium_Run_galaxy_catalog(const string MilleCata)
 
     std::cout << "---Number of Particles: " << p.size() << std::endl;
 
-    std::cout << std::endl;
-
     std::cout << "Time difference 0 Read Particles = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
-    << "[ms]" << std::endl;
+    << "[ms]" << endl;
 
     return p;
 }
 
-template<class T> double* scaling_function_coefficients(vector<T>& p, vector<double>& phi, const int L , const double SimBoxL)
-{
-    auto s = new double[L*L*L]();         // density field coefficients in v_j space
 
+//=======================================================================================
+//||||||||||||||| sfc3d (scaling function coefficients of density field) ||||||||||||||||
+//=======================================================================================
+template<class T> double* scaling_function_coefficients(vector<T>& p, vector<double>& phi, const int J , const double SimBoxL)
+{
+    const int L          = 1 << J;
     const int phiStart   = phi[phi.size() - 2];
     const int phiEnd     = phi[phi.size() - 1];
     const int phiSupport = phiEnd - phiStart;
     const int SampRate   = (phi.size() - 2) / phiSupport;
-    cout << "==SampRate: " << SampRate << endl;
     const double ScaleFactor {L/SimBoxL};   //used to rescale particle coordinates
-    cout << "==phiSupport: "<< phiSupport << endl;
+
+
+    auto s = new double[L*L*L]();         // density field coefficients in v_j space
 
     vector<int> step(phiSupport);
     for(int i = 0; i < phiSupport; ++i)
@@ -241,12 +247,81 @@ template<class T> double* scaling_function_coefficients(vector<T>& p, vector<dou
     std::chrono::steady_clock::time_point end1 = std::chrono::steady_clock::now();
     std::cout << "Time difference 1 sfc3d = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
-    << "[ms]" << std::endl;
+    << "[ms]" << endl;
 
-    cout << s[7*L*L+9*L+10] << endl;
     return s;
 }
 
+
+//=======================================================================================
+//||||||||||||||| wfc3d (scaling function coefficients of window function) ||||||||||||||
+//=======================================================================================
+double* window_function_coefficients(vector<double>& phi, const int J, const double SimBoxL, const double Radius)
+{
+    const int L {1<<J};
+    const double rescaleR {Radius * L / SimBoxL};
+
+    std::chrono::steady_clock::time_point begin2 = std::chrono::steady_clock::now();
+
+    double* PowerPhi = PowerSpectrum(phi, 0, 1, L);
+
+    auto w = new double[L*L*L]();         //window function coefficients in v_j space
+
+    const double DeltaXi = 1./(L);
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                w[i * L * L + j * L + k] = PowerPhi[i] * PowerPhi[j] * PowerPhi[k]
+                      * WindowFunction_Sphere(rescaleR, i*DeltaXi, j*DeltaXi, k*DeltaXi);
+    
+
+    std::chrono::steady_clock::time_point end2 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 2 wfc3d = " 
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end2 - begin2).count()
+    << "[ms]" << endl;
+
+    return w;
+}
+
+
+//calculate two array's inner product and store result in the first one
+template<class T> void inner_product0(T& v0, T& v1, int N)
+{
+    for(int i = 0; i < N; ++i)
+        v0[i] *= v1[i];
+}
+
+//s and w are 3d real array, s in physical space while w in frequency space
+//convol == fftback(inner_product(fft(s), w)), Matrix3D == L*L*L , L == 2^J
+//convolution result store in s
+void specialized_convolution_3d(double* s, double* w, int J)
+{
+    const int L {1<<J};
+    const int N {L*L*L};
+
+    std::chrono::steady_clock::time_point begin3 = std::chrono::steady_clock::now();
+
+    auto sc = new double[N*2];
+    for(int i = 0; i < N; ++i)
+        sc[2*i] = s[i];
+    FFT3D_CUBIC(sc, J, 1);
+    for(int i = 0; i < N; ++i)
+    {
+        sc[2*i] *= w[i];
+        sc[2*i+1] *= w[i]; 
+    }
+    FFT3D_CUBIC(sc, J, 0);
+    for(int i = 0; i < N; ++i)
+        s[i] = sc[2*i]/N;
+
+    std::chrono::steady_clock::time_point end3 = std::chrono::steady_clock::now();
+    std::cout << "Time difference 3 convol3d = "
+    << std::chrono::duration_cast<std::chrono::milliseconds>(end3 - begin3).count()
+    << "[ms]" << endl;
+
+    delete[] sc;
+}
+*/
 
 /*
 void read_parameter()

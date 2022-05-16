@@ -1,11 +1,10 @@
-#include<vector>
 #include<cmath>
 #include"fourier.hpp"
 
 
 //FFT written by feng
 
-#define TWOPI M_PI*2
+
 
 void offset(int* d, int n);
 void offset2(int* b, int n);
@@ -15,14 +14,14 @@ void circle(double* c, int N, int x);
 void fft_lean(double* v, double* c, int n);
 void FFT(double* v, int n, int Forward);
 
-double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
-double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
-double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
-double* rotate(double* v, int L1, int L2, int L3);
 
+double* rotate(double* v, int L1, int L2, int L3);
 void rotate0(double* vo, double* v, int L1, int L2, int L3);
 void FFT3D(double* v, int n1, int n2, int n3, int Forward);
 void FFT3D_CUBIC(double* v, int n, int Forward);
+void r2rFFT3D_CUBIC(double* v, int n, int Forward);
+
+
 
 void offset(int* d, int n)
 //reorder element displacement for Real Number
@@ -279,85 +278,24 @@ void FFT3D_CUBIC(double* v, int n, int Forward)
     delete[] q;
 }
 
-double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k)
-//read in Real Value Vector v, return an array s, which store the continuous fourier
-//transform of v, located in frequency space [k0, k1) with N_k sampling points
+//fft 3d-real and store only the real part in place
+void r2rFFT3D_CUBIC(double* v, int n, int Forward)
 {
-    int N_x= v.size()-2;
-    double x0 = v[v.size()-2];
-    double x1 = v[v.size()-1];
-    
-    //const double TWOPI {2*M_PI};
-    const double Delta_x {(x1-x0)/N_x};
-    const double Delta_k {(k1-k0)/N_k};
+    const int L {1<<n};
+    auto vc = new double [L*L*L*2]();
+    for(int i = 0; i < L*L*L; ++i)
+        vc[2*i] = v[i];
 
-    double Real, Image, Temp;
-    double Phase = -TWOPI * k0 * x0;
-    double DeltaPhase = -TWOPI * k0 * Delta_x;
-    
-    double* s = new double[N_k * 2]();
-    for(int i = 0; i < N_k; ++i)
-    {
-        for(int j = 0; j < N_x; ++j)
-        { 
-            Phase = -TWOPI * (k0 + i * Delta_k) * (x0 + j * Delta_x);
-            Real  = cos(Phase);
-            Image = sin(Phase);
-            Temp = v[j] * Delta_x;
-            s[2*i]   += Temp * Real;  //- v[2*j+1] * Image;
-            s[2*i+1] += Temp * Image; //+ v[2*j+1] * Real;
-        }
-    }
-    return s;
+    FFT3D_CUBIC(vc, n, Forward);
+
+    for(int i = 0; i < L*L*L; ++i)
+        v[i] = vc[2*i];
 }
 
-double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k)
-//faster but slightly less accuate than Spectrum1()
-{
-    int N_x = v.size()-2;
-    double x0 = v[v.size()-2];
-    double x1 = v[v.size()-1];
-    
-    //const double TWOPI {2*M_PI};
-    const double Delta_x {(x1-x0)/N_x};
-    const double Delta_k {(k1-k0)/N_k};
 
-    double Real, Image, Temp, Phase;
-    double PhaseOut = -TWOPI * k0 * x0;
-    double DeltaPhase = -TWOPI * k0 * Delta_x;
-    const double dPhaseOut = -TWOPI * Delta_k * x0;
-    const double dDeltaPhase = -TWOPI * Delta_k * Delta_x;
-    
-    double* s = new double[N_k * 2]();
-    for(int i = 0; i < N_k; ++i)
-    { 
-        for(int j = 0; j < N_x; ++j)
-        { 
-            Real  = cos(Phase);
-            Image = sin(Phase);
-            Temp = v[j] * Delta_x;
-            s[2*i]   += Temp * Real;  //- v[2*j+1] * Image;
-            s[2*i+1] += Temp * Image; //+ v[2*j+1] * Real;
-            Phase += DeltaPhase;
-        }
-        PhaseOut += dPhaseOut;
-        Phase = PhaseOut;
-        DeltaPhase += dDeltaPhase;
-    }
-    return s;
-}
 
-double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k)
-//read in Real Value Vector v, calculate its power spectrum located in 
-//frequency space [k0, k1) with N_k sampling points, return as array p[]
-{
-    double* s = Spectrum(v, k0, k1, N_k);
-    double* p = new double[N_k];
-    for(int i = 0; i < N_k; ++i)
-        p[i] = s[2*i] * s[2*i] + s[2*i+1] * s[2*i+1];
-    delete[] s;
-    return p;
-}
+
+
 
 
 

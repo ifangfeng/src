@@ -1,38 +1,109 @@
-
+#include<iostream>
+#include<fstream>
+#include<string>
+#include<vector>
+#include<chrono>
+#include<cmath>
 #include"mracs.hpp"
 
+int Resolution;                    // MRA scale parameter J
+int phiGenus;                      // Daubechies Wavelet Genus n
+int SampRate;                      // Wavelet Phi sampling rate (points / 1)
+int KernelFunc;                    // window function, 0:shell, 1:sphere, 2:Gaussian
+double Radius;                     // window radius R in Mpc/h
+double SimBoxL; 
 
+std::string DIREC;
+std::string RESOL;
+std::string RADII;
+std::string GENUS;
+std::string MilleCata;
 
 
 int main()
 {
-    const int Resolution    {7};                // MRA scale parameter J
-    const int phiGenusx     {2};                // Daubechies Wavelet Genus n
-    const int KernlFunc     {1};                // window function, 0:shell, 1:sphere, 2:Gaussian
-    const double Radius     {8};                // window radius R in Mpc/h
-    const double SimBoxL    {62.5};             // simulation box length in Mpc/h
     
     
 
+    welcome();
 
-    const std::string DIREC {"/Users/feng/Public"};
-    const std::string MilleCata {DIREC + "/simdata/croton_etal/croton_etal.ugriz.mini.bin"};
+    read_parameter();
 
-
-    auto phi = read_in_phi(phiGenusx, DIREC);
+    auto phi = read_in_phi(phiGenus, DIREC);
     auto p   = read_in_Millennium_Run_galaxy_catalog(MilleCata);
     auto s   = scaling_function_coefficients(p, phi, Resolution, SimBoxL);
     auto w   = window_function_coefficients(phi, Resolution, SimBoxL, Radius);
 
     specialized_convolution_3d(s, w, Resolution);
     
-    const int L {1<<Resolution};
-    std::cout << s[0] << " " << s[1] << " " << s[2] << std::endl;
-    std::cout << s[1*L*L+2*L+3] << " " << s[1*L*L+2*L+4] << " " << s[1*L*L+4*L+2] << std::endl;
-
+    result_interpret(s, phi, Resolution, SimBoxL, p.size());
     
     
 }
+
+
+
+
+
+    /*
+    while(iprmfs >> itemp)
+    {
+        if(itemp=="Resolution")
+        {
+            iprmfs >> temp;
+            Resolution = atoi(temp.c_str());
+        }
+        else if(itemp=="phiGenus")
+        {
+            iprmfs >> temp;
+            phiGenus = atoi(temp.c_str());
+        }
+        else if(itemp=="SampRate")
+        {
+            iprmfs >> temp;
+            SampRate = atoi(temp.c_str());
+        }
+        else if(itemp == "KernelFunc")
+        {
+            iprmfs >> temp;
+            KernelFunc = atoi(temp.c_str());
+        }
+        else if(itemp == "Radius")
+        {
+            iprmfs >> temp;
+            double Radius = atof(temp.c_str());
+        }
+        else if(itemp == "DIREC")
+        {
+            iprmfs >> temp;
+            std::string DIREC = temp;
+        }
+        else if(itemp == "MilleCata")
+        {
+            iprmfs >> temp;
+            std::string MilleCata = temp;
+        }
+        else if(itemp == "SimBoxL")
+        {
+            iprmfs >> temp;
+            double SimBoxL  = atof(temp.c_str());
+        }
+        
+    
+
+    std::cout << "Reading para.txt " << std::endl;
+    std::cout << "-> Resolution =  " << Resolution << std::endl;
+    std::cout << "-> phiGenus   =  " << phiGenus << std::endl;
+    std::cout << "-> SampRate   =  " << SampRate << std::endl;
+    std::cout << "-> KernelFunc =  " << KernelFunc << std::endl;
+    std::cout << "-> Radius     =  " << Radius << std::endl;
+    std::cout << "-> DIREC      =  " << DIREC << std::endl;
+    std::cout << "-> MilleCata  =  " << MilleCata << std::endl;
+    std::cout << "-> SimBoxL    =  " << SimBoxL << std::endl;
+
+    */
+
+
 
 /*
 
@@ -708,56 +779,4 @@ void specialized_convolution_3d(double* s, double* w, int J)
 }
 */
 
-/*
-void read_parameter()
-{
-    extern int PhiGenus;
-    extern int SampRate;
-    extern int ConvlKernel;
-    extern double KernelRadii;
-    extern string WFileDir;
 
-    string ParamFile {"param.txt"};
-
-    ifstream iprmfs (ParamFile);
-    if(!iprmfs)
-    {
-        cout << "Reading parameter file " + ParamFile + " with error, Abort " << endl;
-        //return 0;
-    }
-    string temp, itemp;
-    while(iprmfs >> itemp)
-    {
-        if(itemp=="PhiGenus")
-        {
-            iprmfs >> temp;
-            PhiGenus = atoi(temp.c_str());
-        }
-        else if(itemp=="SampRate")
-        {
-            iprmfs >> temp;
-            SampRate = atoi(temp.c_str());
-        }
-        else if(itemp == "ConvlKernel")
-        {
-            iprmfs >> temp;
-            ConvlKernel = atoi(temp.c_str());
-        }
-        else if(itemp == "KernelRadii")
-        {
-            iprmfs >> temp;
-            KernelRadii = atof(temp.c_str());
-        }
-        else if(itemp == "WFileDir")
-            iprmfs >> WFileDir;
-        
-    }
-
-    cout << PhiGenus << endl;
-    cout << SampRate << endl;
-    cout << WFileDir << endl;
-    cout << ConvlKernel << endl;
-    cout << KernelRadii << endl;
-    //return 1;
-}
-*/

@@ -10,7 +10,7 @@
 //---------------------------------------------------------------------------------------
 std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata)
 {
-    std::string ipfname {MilleCata};
+    std::string ipfname {DIREC + MilleCata};
     std::ifstream ifs {ipfname, std::ios_base::binary};
     if(!ifs) 
     {   
@@ -109,7 +109,7 @@ std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string Mi
 
     std::cout << "---Number of Particles: " << p.size() << std::endl;
 
-    std::cout << "Time difference 0 Read Particles = " 
+    std::cout << "Time difference 0 Read_in  = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end0 - begin0).count()
     << "[ms]" << std::endl;
 

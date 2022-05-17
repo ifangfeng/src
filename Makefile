@@ -10,8 +10,8 @@ all: mracs main extr phi mini tiny
 
 mracs: $(OBJS)
 	$(CXX) $(OBJS) -o mracs
-main: main.o kernel.o fourier.o
-	$(CXX) $(CXXSTD) main.o kernel.o fourier.o -o main
+main: main.o kernel.o fourier.o mracs_primary.o
+	$(CXX) $(CXXSTD) main.o kernel.o fourier.o mracs_primary.o -o main
 extr: extract.o
 	$(CXX) $(CXXSTD) extract.o -o extr
 phi: phi.o kernel.o fourier.o
@@ -21,7 +21,7 @@ mini: minitest.o fourier.o
 tiny: tinytest.cpp mracs.hpp
 	$(CXX) $(CXXSTD) tinytest.cpp -o tiny
 
-mracs.o: mracs.cpp mracs.hpp
+mracs.o: mracs.cpp mracs.hpp param.txt
 	$(CXX) $(CXXFLAGES) mracs.cpp
 mracs_primary.o: mracs_primary.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) mracs_primary.cpp

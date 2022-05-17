@@ -1,12 +1,17 @@
-%---Daubechies Wavelet (Use Scaling function only)
-PhiGenus                        2
+%---MRA_Resolution
+Resolution                      7
+
+%---Daubechies_Wavelet_phi
+phiGenus                        2
 SampRate                        1000
-WFileDir                        ../wfile
 
-%---Particle data
-FileDir                         ../simdata/croton_etal/
-FileName                        croton_etal.ugriz.mini.bin
+%---Convolution_Kernel
+KernelFunc                      1 % Kernel_type,_0_:_Shell_1_:_Sphere_2_:_Gaussian
+Radius                          8 % Mpc/h
 
-%---Convolution Kernel
-ConvlKernel                     0 % Kernel type, 0 : Shell 1 : Sphere 2 : Gaussian
-KernelRadii                     8.3 % Mpc/h
+%---Main_Directory
+DIREC                           /Users/feng/Public/
+
+%---Particle_data
+MilleCata                       ./simdata/croton_etal/croton_etal.ugriz.mini.bin
+SimBoxL                         62.5 % Mpc/h

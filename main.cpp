@@ -12,6 +12,23 @@ using namespace std;
 
 #define INASCII 0
 
+
+int Resolution;                    // MRA scale parameter J
+int phiGenus;                      // Daubechies Wavelet Genus n
+int SampRate;                      // Wavelet Phi sampling rate (points / 1)
+int KernelFunc;                    // window function, 0:shell, 1:sphere, 2:Gaussian
+double Radius;                     // window radius R in Mpc/h
+double SimBoxL; 
+
+std::string DIREC;
+std::string RESOL;
+std::string RADII;
+std::string GENUS;
+std::string MilleCata;
+
+
+
+
 int main()
 {
     
@@ -22,7 +39,7 @@ int main()
     constexpr int L2{L<<1};
     constexpr int N {L*L*L};
     const int C {0};                        //window function, 0:shell, 1:sphere, 2:Gaussian
-    const double R {8};                        //window radius R in Mpc/h
+    const double R {8.9};                        //window radius R in Mpc/h
     const double SimBoxL {62.5};            //simulation box length in Mpc/h
     const double ScaleFactor {L/SimBoxL};   //used to rescale particle coordinates
 
@@ -492,7 +509,7 @@ int main()
 
     cout << s[0][0][0] << " " << s[0][0][1] << " " << s[0][0][2] << endl;
     cout << s[1][2][3] << " " << s[1][2][4] << " " << s[1][4][2] << endl;
-    /*
+    
     //=======================================================================================
     //|||||||||||||||||||||||||||||||||||| Result interpret |||||||||||||||||||||||||||||||||
     //=======================================================================================
@@ -538,7 +555,7 @@ int main()
     sigma_R /= result.size();
     cout << "sigma_" << R <<": " << sqrt(sigma_R) << endl << endl;
     
-    */
+    
 }
 /*
     

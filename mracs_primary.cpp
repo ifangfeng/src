@@ -1,6 +1,108 @@
 #include"mracs.hpp"
 
 
+void welcome()
+{
+    
+    std::cout << "---------------------------------------------------" << std::endl;
+    std::cout << "------------------ MRA_CS Starting... -------------" << std::endl;
+    std::cout << "---------------------------------------------------" << std::endl;
+    
+}
+
+void read_parameter()
+{
+    
+    std::string ParamFile {"param.txt"};
+    int npri {0};
+    int nprt {8}; // number of parameters <8>
+    std::ifstream iprmfs (ParamFile);
+    if(!iprmfs)
+    {
+        std::cout << "Reading parameter file " + ParamFile + " with error, Abort " << std::endl;
+        std::terminate();
+    }
+    std::string temp, itemp;
+    while(iprmfs >> itemp)
+    {
+        if(itemp=="Resolution")
+        {
+            iprmfs >> temp;
+            Resolution = atoi(temp.c_str());
+            npri++;
+        }
+        else if(itemp=="phiGenus")
+        {
+            iprmfs >> temp;
+            phiGenus = atoi(temp.c_str());
+            npri++;
+        }
+        else if(itemp=="SampRate")
+        {
+            iprmfs >> temp;
+            SampRate = atoi(temp.c_str());
+            npri++;
+        }
+        else if(itemp == "KernelFunc")
+        {
+            iprmfs >> temp;
+            KernelFunc = atoi(temp.c_str());
+            npri++;
+        }
+        else if(itemp == "Radius")
+        {
+            iprmfs >> temp;
+            Radius = atof(temp.c_str());
+            npri++;
+        }
+        else if(itemp == "DIREC")
+        {
+            iprmfs >> temp;
+            DIREC = temp;
+            npri++;
+        }
+        else if(itemp == "MilleCata")
+        {
+            iprmfs >> temp;
+            MilleCata = temp;
+            npri++;
+        }
+        else if(itemp == "SimBoxL")
+        {
+            iprmfs >> temp;
+            SimBoxL  = atof(temp.c_str());
+            npri++;
+        }
+    }
+    
+    
+    std::cout << "Reading para.txt " << std::endl;
+    std::cout << "-> Resolution =  " << Resolution << std::endl;
+    std::cout << "-> phiGenus   =  " << phiGenus << std::endl;
+    std::cout << "-> SampRate   =  " << SampRate << std::endl;
+    std::cout << "-> KernelFunc =  " << KernelFunc << std::endl;
+    std::cout << "-> Radius     =  " << Radius << std::endl;
+    std::cout << "-> DIREC      =  " << DIREC << std::endl;
+    std::cout << "-> MilleCata  =  " << MilleCata << std::endl;
+    std::cout << "-> SimBoxL    =  " << SimBoxL << std::endl;
+    
+    
+    if(npri == nprt)     
+    {
+        std::cout << "Done!"<< std::endl;
+    }
+    else
+    {
+        std::cout << "!Missing paramters, Abort "<< std::endl;
+        std::terminate();
+    }
+
+    const int L {1<<Resolution};
+    std::cout << "---Grid 3d L = "<< L << "^3"<< std::endl;
+
+}
+
+
 
 //=======================================================================================
 //|||||||||||||||||||||||||||||| read in wavelets phi data ||||||||||||||||||||||||||||||
@@ -65,7 +167,7 @@ double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<doub
 
     std::chrono::steady_clock::time_point begin1 = std::chrono::steady_clock::now();
 
-    for(int n = 0; n < p.size(); ++n)
+    for(int n = 0; n < p.size()-2; ++n)
     {
         // rescale the particle coordinates to MRA framework
         double xx = p[n].x * ScaleFactor;
@@ -89,7 +191,7 @@ double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<doub
     }
 
     std::chrono::steady_clock::time_point end1 = std::chrono::steady_clock::now();
-    std::cout << "Time difference 1 sfc3d = " 
+    std::cout << "Time difference 1 sfc3d    = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end1 - begin1).count()
     << "[ms]" << std::endl;
 
@@ -199,7 +301,7 @@ double* window_function_coefficients(std::vector<double>& phi, const int J, cons
     
 
     std::chrono::steady_clock::time_point end2 = std::chrono::steady_clock::now();
-    std::cout << "Time difference 2 wfc3d = " 
+    std::cout << "Time difference 2 wfc3d    = " 
     << std::chrono::duration_cast<std::chrono::milliseconds>(end2 - begin2).count()
     << "[ms]" << std::endl;
 
@@ -238,11 +340,73 @@ void specialized_convolution_3d(double* s, double* w, int J)
         s[i] = sc[2*i]/N;
 
     std::chrono::steady_clock::time_point end3 = std::chrono::steady_clock::now();
-    std::cout << "Time difference 3 convol3d = "
+    std::cout << "Time difference 3 convl3d  = "
     << std::chrono::duration_cast<std::chrono::milliseconds>(end3 - begin3).count()
     << "[ms]" << std::endl;
 
     delete[] sc;
+}
+
+//=======================================================================================
+//|||||||||||||||||||||||||||||||||||| Result interpret |||||||||||||||||||||||||||||||||
+//=======================================================================================
+void result_interpret(double* s, std::vector<double>& phi, const int J, const double SimBoxL, const int N_test_point)
+{
+    const int L          = 1 << J;
+    const int phiStart   = phi[phi.size() - 2];
+    const int phiEnd     = phi[phi.size() - 1];
+    const int phiSupport = phiEnd - phiStart;
+    const int SampRate   = (phi.size() - 2) / phiSupport;
+    const double ScaleFactor {L/SimBoxL};   //used to rescale particle coordinates
+
+
+    std::vector<int> step(phiSupport);
+    for(int i = 0; i < phiSupport; ++i)
+        step[i] = i * SampRate;
+
+    const int N {L*L*L};
+
+    //print out grid value
+    std::default_random_engine e;
+    std::uniform_real_distribution<double> u(0,L);
+    std::vector<double> result;
+    
+    for(int n = 0; n < N_test_point ; ++n)
+    {
+        double sum {0};
+
+        //random coordinate (xx,yy,zz)
+        double xx = u(e);
+        double yy = u(e);
+        double zz = u(e);
+
+        // get the 'Coarse' and 'Finer' coodinate, e.g. if
+        // position p == 63.25678, then c == 63, f == 256
+        int xxc = xx, xxf = SampRate * (xx - xxc);      
+        int yyc = yy, yyf = SampRate * (yy - yyc);      
+        int zzc = zz, zzf = SampRate * (zz - zzc);
+
+        for(int i = 0; i < phiSupport; ++i)
+            for(int j = 0; j < phiSupport; ++j)
+                for(int k = 0; k < phiSupport; ++k)
+                {
+                    sum += s[((xxc - i) & (L - 1)) * L * L+ ((yyc - j) & (L - 1)) * L + ((zzc - k) & (L - 1))]
+                            * phi[xxf + step[i]] * phi[yyf + step[j]] * phi[zzf + step[k]];
+                }
+
+        result.push_back(sum);        
+    }
+
+    std::cout << "Check: " << std::endl;
+
+    double Expect, Calcul{0};
+    Expect = 4./3. * M_PI * pow((Radius * ScaleFactor), 3) / N * N_test_point;
+    std::cout << "Expectation of convolved Particle Numbers: " << Expect << std::endl;
+
+    for(auto x : result) Calcul += x;
+    Calcul /= result.size();
+    std::cout << "Calculation of convolved Particle Numbers: " << Calcul << std::endl;
+
 }
 
 

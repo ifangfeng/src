@@ -3,6 +3,7 @@
 #include<string>
 #include<vector>
 #include<chrono>
+#include<random>
 #include<cmath>
 #include"fourier.hpp"
 
@@ -10,6 +11,22 @@
 #ifndef TWOPI
 #define TWOPI M_PI*2
 #endif
+
+extern  int Resolution;                    // MRA scale parameter J
+extern  int phiGenus;                      // Daubechies Wavelet Genus n
+extern  int SampRate;                      // Wavelet Phi sampling rate (points / 1)
+extern  int KernelFunc;                    // window function, 0:shell, 1:sphere, 2:Gaussian
+extern  double Radius;                     // window radius R in Mpc/h
+extern  double SimBoxL;                    // simulation box length in Mpc/h
+
+
+extern std::string DIREC;
+extern std::string RESOL;
+extern std::string RADII;
+extern std::string GENUS;
+extern std::string MilleCata;
+
+
 
 
 // needed for binary I/O
@@ -80,6 +97,8 @@ double WindowFunction_Sphere(double R, double ki, double kj, double kk);
 double WindowFunction_Gaussian(double R, double ki, double kj, double kk);
 
 // defined in mracs.cpp
+void welcome();
+void read_parameter();
 std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC);
 double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<double>& phi, const int J , const double SimBoxL);
 double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
@@ -88,3 +107,4 @@ double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
 double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius);
 void inner_product0(double* v0, double* v1, int N);
 void specialized_convolution_3d(double* s, double* w, int J);
+void result_interpret(double* s, std::vector<double>& phi, const int J, const double SimBoxL, const int N_test_point);

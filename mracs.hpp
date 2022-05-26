@@ -47,7 +47,7 @@ template<class T> void readBigEndian(std::ifstream& i, T& a)
 }
 
 // Millennium Run galaxy catalog
-struct Particle
+struct Galaxy
 {
     float x, y, z;                              // position in Mpc/h;
     float vx, vy, vz;                           // velocity in km/s;
@@ -59,7 +59,7 @@ struct Particle
 
     int size() {return 23;}                     // number of parameter {x,y,x,vx,vy...} == 23
 
-    // initialize Particle from contineous memory <float*> a
+    // initialize Galaxy from contineous memory <float*> a
     void init(float* a)                         
     {
         x               =   a[0];
@@ -88,8 +88,24 @@ struct Particle
     }
 };
 
+struct Index
+{
+    int i;
+    int j;
+    int k;
+};
+
+struct Particle
+{
+    double x;
+    double y;
+    double z;
+    double weight {1.};
+};
+
+
 // read in simulation data
-std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
+std::vector<Galaxy> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata);
 
 // kernel function declared
 double WindowFunction_Shell(double R, double ki, double kj, double kk);
@@ -100,11 +116,16 @@ double WindowFunction_Gaussian(double R, double ki, double kj, double kk);
 void welcome();
 void read_parameter();
 std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC);
-double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<double>& phi, const int J , const double SimBoxL);
+double* scaling_function_coefficients(std::vector<Galaxy>& p, std::vector<double>& phi, const int J , const double SimBoxL);
 double* Spectrum1(std::vector<double>& v, double k0, double k1, int N_k);
 double* Spectrum(std::vector<double>& v, double k0, double k1, int N_k);
 double* PowerSpectrum(std::vector<double>& v, double k0, double k1, int N_k);
 double* window_function_coefficients(std::vector<double>& phi, const int J, const double SimBoxL, const double Radius);
 void inner_product0(double* v0, double* v1, int N);
 void specialized_convolution_3d(double* s, double* w, int J);
-void result_interpret(double* s, std::vector<double>& phi, const int J, const double SimBoxL, const int N_test_point);
+void result_interpret(const double* s, const int J, const double SimBoxL, std::vector<double>& phi, std::vector<Particle>& p0, std::vector<double>& result, const double total);
+void de_duplicate_push_back(std::vector<Index>& index, const int i, const int j, const int k);
+void fill_index_set(const double R, std::vector<Index>& inner_index, std::vector<Index>& cross_index);
+void count_in_sphere(const double R, const double SimBoxL, std::vector<Particle>& p, std::vector<Particle>& p0, std::vector<double>& result);
+long stupid_count(const double R, Particle p0, std::vector<Particle>& p);
+

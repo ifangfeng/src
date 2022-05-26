@@ -5,13 +5,15 @@ OBJS = mracs.o mracs_primary.o read_in_simdata.o kernel.o fourier.o
 
 #SRCS=tool.cc support.cc
 #OBJS=$(subst .cc,.o,$(SRCS))
-all: mracs main extr phi mini tiny
+all: mracs main count extr phi mini tiny
 .PHONY: all
 
 mracs: $(OBJS)
 	$(CXX) $(OBJS) -o mracs
 main: main.o kernel.o fourier.o mracs_primary.o
 	$(CXX) $(CXXSTD) main.o kernel.o fourier.o mracs_primary.o -o main
+count: counting.o mracs_primary.o read_in_simdata.o kernel.o fourier.o
+	$(CXX) counting.o mracs_primary.o read_in_simdata.o kernel.o fourier.o -o count
 extr: extract.o
 	$(CXX) $(CXXSTD) extract.o -o extr
 phi: phi.o kernel.o fourier.o
@@ -29,6 +31,8 @@ read_in_simdata.o: read_in_simdata.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) read_in_simdata.cpp
 main.o: main.cpp mracs.hpp
 	$(CXX) $(CXXFLAGES) main.cpp
+counting.o: counting.cpp mracs.hpp
+	$(CXX) $(CXXFLAGES) counting.cpp
 extract.o: extract.cpp
 	$(CXX) $(CXXFLAGES) extract.cpp
 phi.o: phi.cpp mracs.hpp

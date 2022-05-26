@@ -100,7 +100,7 @@ int main()
 
     std::chrono::steady_clock::time_point begin0, end0;
 
-    vector<Particle> p;
+    vector<Galaxy> p;
 
     if(extension=="ascii"||extension=="ASCII")
     {
@@ -121,7 +121,7 @@ int main()
             BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
             BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
         {
-            p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+            p.push_back(Galaxy{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
                                 BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                                 BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
         }
@@ -137,7 +137,7 @@ int main()
         readBigEndian(ifs, Total);
         p.resize(Total);
         
-        Particle x;
+        Galaxy x;
         int L = x.size();
         float* a = new float[Total * L];
 
@@ -200,7 +200,7 @@ int main()
         BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
         BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
     {
-        p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+        p.push_back(Galaxy{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
                             BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                             BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
     }
@@ -208,7 +208,7 @@ int main()
 
     int NParticle, NParameter;
     readBigEndian(ifs, NParticle);
-    vector<Particle> p(NParticle);
+    vector<Galaxy> p(NParticle);
 
 
     auto a = new float[NParticle][NParameter];

@@ -149,7 +149,7 @@ std::vector<double> read_in_phi(const int phiGenus, const std::string DIREC)
 //=======================================================================================
 //||||||||||||||| sfc3d (scaling function coefficients of density field) ||||||||||||||||
 //=======================================================================================
-double* scaling_function_coefficients(std::vector<Particle>& p, std::vector<double>& phi, const int J , const double SimBoxL)
+double* scaling_function_coefficients(std::vector<Galaxy>& p, std::vector<double>& phi, const int J , const double SimBoxL)
 {
     const int L          = 1 << J;
     const int phiStart   = phi[phi.size() - 2];
@@ -287,18 +287,70 @@ double* window_function_coefficients(std::vector<double>& phi, const int J, cons
     const double rescaleR {Radius * L / SimBoxL};
 
     std::chrono::steady_clock::time_point begin2 = std::chrono::steady_clock::now();
+    
+    int BandWidth = (phiGenus > 4) ? 1 : 2;     // frequency band width that take into account, higher is more accurate,
+                                                // for phiGenus > 4, BW = 1 meets requirements, for phiGenus <= 4, BW = 2 is recommended
 
-    double* PowerPhi = PowerSpectrum(phi, 0, 1, L);
-
-    auto w = new double[L*L*L]();         //window function coefficients in v_j space
+    double* PowerPhi = PowerSpectrum(phi, 0, BandWidth, L * BandWidth);
+    
+    auto w  = new double[L*L*L]();               // window function coefficients in v_j space
+    auto wt = new double[L*L*L]();
 
     const double DeltaXi = 1./(L);
     for(int i = 0; i < L; ++i)
         for(int j = 0; j < L; ++j)
             for(int k = 0; k < L; ++k)
-                w[i * L * L + j * L + k] = PowerPhi[i] * PowerPhi[j] * PowerPhi[k]
-                      * WindowFunction_Sphere(rescaleR, i*DeltaXi, j*DeltaXi, k*DeltaXi);
+            {
+                double temp{0};
+
+                for(int ii = 0; ii < BandWidth; ++ii)
+                    for(int jj = 0; jj < BandWidth; ++jj)
+                        for(int kk = 0; kk < BandWidth; ++kk)
+                        {
+                            temp += PowerPhi[i + ii * L] * PowerPhi[j + jj * L] * PowerPhi[k + kk * L] * 
+                                    WindowFunction_Sphere(rescaleR, i*DeltaXi + ii, j*DeltaXi + jj, k*DeltaXi + kk);
+                        }
+                wt[i * L * L + j * L + k] = temp;
+                w[i * L * L + j * L + k]  = temp;
+            }
     
+
+    for(int i = 1; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[(L-i) * L * L + j * L + k];
+    
+    for(int i = 0; i < L; ++i)
+        for(int j = 1; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[i * L * L + (L-j) * L + k];
+
+    for(int i = 0; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 1; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[i * L * L + j * L + (L-k)];
+
+    for(int i = 1; i < L; ++i)
+        for(int j = 1; j < L; ++j)
+            for(int k = 0; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[(L-i) * L * L + (L-j) * L + k];
+
+    for(int i = 1; i < L; ++i)
+        for(int j = 0; j < L; ++j)
+            for(int k = 1; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[(L-i) * L * L + j * L + (L-k)];  
+
+    for(int i = 0; i < L; ++i)
+        for(int j = 1; j < L; ++j)
+            for(int k = 1; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[i * L * L + (L-j) * L + (L-k)];   
+
+    for(int i = 1; i < L; ++i)
+        for(int j = 1; j < L; ++j)
+            for(int k = 1; k < L; ++k)
+                w[i * L * L + j * L + k] += wt[(L-i) * L * L + (L-j) * L + (L-k)]; 
+
+    delete[] wt;
 
     std::chrono::steady_clock::time_point end2 = std::chrono::steady_clock::now();
     std::cout << "Time difference 2 wfc3d    = " 
@@ -350,7 +402,8 @@ void specialized_convolution_3d(double* s, double* w, int J)
 //=======================================================================================
 //|||||||||||||||||||||||||||||||||||| Result interpret |||||||||||||||||||||||||||||||||
 //=======================================================================================
-void result_interpret(double* s, std::vector<double>& phi, const int J, const double SimBoxL, const int N_test_point)
+void result_interpret(const double* s, const int J, const double SimBoxL, std::vector<double>& phi,
+                     std::vector<Particle>& p0, std::vector<double>& result, const double total)
 {
     const int L          = 1 << J;
     const int phiStart   = phi[phi.size() - 2];
@@ -366,19 +419,15 @@ void result_interpret(double* s, std::vector<double>& phi, const int J, const do
 
     const int N {L*L*L};
 
-    //print out grid value
-    std::default_random_engine e;
-    std::uniform_real_distribution<double> u(0,L);
-    std::vector<double> result;
     
-    for(int n = 0; n < N_test_point ; ++n)
+    for(int n = 0; n < p0.size(); ++n)
     {
         double sum {0};
 
-        //random coordinate (xx,yy,zz)
-        double xx = u(e);
-        double yy = u(e);
-        double zz = u(e);
+        // rescale the particle coordinates to MRA framework
+        double xx = p0[n].x * ScaleFactor;
+        double yy = p0[n].y * ScaleFactor;
+        double zz = p0[n].z * ScaleFactor;
 
         // get the 'Coarse' and 'Finer' coodinate, e.g. if
         // position p == 63.25678, then c == 63, f == 256
@@ -394,19 +443,138 @@ void result_interpret(double* s, std::vector<double>& phi, const int J, const do
                             * phi[xxf + step[i]] * phi[yyf + step[j]] * phi[zzf + step[k]];
                 }
 
-        result.push_back(sum);        
+        result.push_back(sum);
+        
     }
 
     std::cout << "Check: " << std::endl;
 
     double Expect, Calcul{0};
-    Expect = 4./3. * M_PI * pow((Radius * ScaleFactor), 3) / N * N_test_point;
-    std::cout << "Expectation of convolved Particle Numbers: " << Expect << std::endl;
+    Expect = 4./3. * M_PI * pow((Radius * ScaleFactor), 3) / N * total;
+    std::cout << "Expectation of convolved Galaxy Numbers: " << Expect << std::endl;
 
     for(auto x : result) Calcul += x;
     Calcul /= result.size();
-    std::cout << "Calculation of convolved Particle Numbers: " << Calcul << std::endl;
+    std::cout << "Calculation of convolved Galaxy Numbers: " << Calcul << std::endl;
 
+
+}
+
+
+
+//construct two vector of index, which have not duplicate elements inside
+void de_duplicate_push_back(std::vector<Index>& index, const int i, const int j, const int k)
+{
+    if(i != 0)
+    {
+        index.push_back(Index{i, j, k});
+        index.push_back(Index{-i, j, k});
+        if(j != 0)
+        {
+            index.push_back(Index{i, -j, k});
+            index.push_back(Index{i, j, k});
+            if(k != 0)
+            {
+                index.push_back(Index{i, j, -k});
+                index.push_back(Index{-i, j, -k});
+                index.push_back(Index{i, -j, -k});
+                index.push_back(Index{-i, -j, -k});
+            }
+        }
+        else if(k != 0)
+        {
+            index.push_back(Index{i, j, -k});
+            index.push_back(Index{-i, j, k});
+        }
+    }
+    else if (j != 0)
+    {
+        index.push_back(Index{i, j, k});
+        index.push_back(Index{i, -j, k});
+        if(k != 0)
+        {
+            index.push_back(Index{i, j, -k});
+            index.push_back(Index{i, -j, -k});
+        }
+    }
+    else if (k != 0)
+    {
+        index.push_back(Index{i, j, k});
+        index.push_back(Index{i, j, -k});
+    }
+    else
+    {
+        index.push_back(Index{i, j, k});
+    }
+}
+
+//calculate index of box that must be inside the sphere R, and that might be intersect with sphere boundray
+void fill_index_set(const double R, std::vector<Index>& inner_index, std::vector<Index>& cross_index)
+{
+    for(int i = 0; i < R + sqrt(3.); ++i)
+        for(int j = 0; j < R + sqrt(3.); ++j)
+            for(int k =0; k < R + sqrt(3.); ++k)
+            {
+                if(sqrt(i * i + j * j + k * k) <= R - sqrt(3.))
+                {
+                    de_duplicate_push_back(inner_index, i, j, k);
+                }
+                else if(sqrt(i * i + j * j + k * k) < R + sqrt(3.))
+                {
+                    de_duplicate_push_back(cross_index, i, j, k);
+                }
+            }
+}
+
+
+//particle periodic in box size L, calculate the number of particles in sphere center at p0 with radius R
+void count_in_sphere(const double R, const double SimBoxL, std::vector<Particle>& p, std::vector<Particle>& p0, std::vector<double>& result)
+{
+    std::vector<Index> inner_index;
+    std::vector<Index> cross_index;
+
+    fill_index_set(R/SimBoxL, inner_index, cross_index);
+
+    /*
+    std::cout << "----------R/SimBoxL = " << R/SimBoxL << std::endl;
+    std::cout << "----------inner_index: " << std::endl;
+    for(auto x : inner_index) std::cout << x.i << "  " << x.j << "  " << x.k << std::endl;
+    std::cout << "----------cross_index: " << std::endl;
+    for(auto x : cross_index) std::cout << x.i << "  " << x.j << "  " << x.k << std::endl;
+    */
+
+    for(size_t n = 0; n < p0.size(); ++n)
+    {
+        double count{0};
+        count += inner_index.size() * p.size();
+
+        for(size_t i = 0; i < p.size(); ++i)
+            for(size_t m = 0; m < cross_index.size(); ++m)
+            {
+                double xx = p[i].x + cross_index[m].i * SimBoxL - p0[n].x;
+                double yy = p[i].y + cross_index[m].j * SimBoxL - p0[n].y;
+                double zz = p[i].z + cross_index[m].k * SimBoxL - p0[n].z;
+                if((abs(xx) < R) && (abs(yy) < R) && (abs(zz) < R))
+                    if(sqrt(xx*xx + yy*yy + zz*zz) < R)
+                        ++count;
+            }
+        result.push_back(count);
+    }
+}
+
+
+long stupid_count(const double R, Particle p0, std::vector<Particle>& p)
+{
+    long count {0};
+    for(size_t i = 0; i < p.size(); ++i)
+    {
+        double xx = p[i].x - p0.x;
+        double yy = p[i].y - p0.y;
+        double zz = p[i].z - p0.z;
+        if(sqrt(xx*xx + yy*yy + zz*zz) < R)
+            ++count;
+    }
+    return count;
 }
 
 

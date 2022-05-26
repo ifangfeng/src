@@ -106,7 +106,7 @@ int main()
 
     //---------------------------------------------------------------------------------------
 
-    vector<Particle> p;
+    vector<Galaxy> p;
 
     std::chrono::steady_clock::time_point begin0, end0;
     string extension = ipfname.substr(ipfname.find_last_of(".") + 1);
@@ -131,7 +131,7 @@ int main()
             BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
             BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
         {
-            p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+            p.push_back(Galaxy{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
                                 BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                                 BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
         }
@@ -148,8 +148,8 @@ int main()
         readBigEndian(ifs, Total);                  // read in header of file
         p.resize(Total);
         
-        Particle x;
-        int L = x.size();                           // number of parameter of each Particle
+        Galaxy x;
+        int L = x.size();                           // number of parameter of each Galaxy
         float* a = new float[Total * L];
 
         for(int i = 0; i < L; ++i)
@@ -214,11 +214,11 @@ int main()
 
     double Expect, Calcul{0}, sigma_R{0};
     Expect = 4./3. * M_PI * pow((R * ScaleFactor), 3) / N * p.size();
-    cout << "Expectation of convolved Particle Numbers: " << Expect << endl;
+    cout << "Expectation of convolved Galaxy Numbers: " << Expect << endl;
 
     for(auto x : result) Calcul += x;
     Calcul /= result.size();
-    cout << "Calculation of convolved Particle Numbers: " << Calcul << endl;
+    cout << "Calculation of convolved Galaxy Numbers: " << Calcul << endl;
 
     for(auto x : result) sigma_R += (x - Expect) * (x - Expect);
     sigma_R /= result.size();

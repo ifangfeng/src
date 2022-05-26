@@ -1,8 +1,8 @@
 %---MRA_Resolution
-Resolution                      7
+Resolution                      9
 
 %---Daubechies_Wavelet_phi
-phiGenus                        2
+phiGenus                        4
 SampRate                        1000
 
 %---Convolution_Kernel

@@ -8,7 +8,7 @@
 //----- Millennium Run galaxy catalog, croton_etal
 //----- https://wwwmpa.mpa-garching.mpg.de/galform/agnpaper/
 //---------------------------------------------------------------------------------------
-std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata)
+std::vector<Galaxy> read_in_Millennium_Run_galaxy_catalog(const std::string MilleCata)
 {
     std::string ipfname {DIREC + MilleCata};
     std::ifstream ifs {ipfname, std::ios_base::binary};
@@ -19,7 +19,7 @@ std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string Mi
     }
 
 
-    std::vector<Particle> p;
+    std::vector<Galaxy> p;
 
     std::chrono::steady_clock::time_point begin0, end0;
 
@@ -50,7 +50,7 @@ std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string Mi
             BulgeMag_u >> BulgeMag_g >> BulgeMag_r >> BulgeMag_i >> BulgeMag_z >> StellarMass >>
             BulgeMass >> ColdGas >> HotGas >> EjectedMass >> BlackHoleMass >> Sfr)
         {
-            p.push_back(Particle{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
+            p.push_back(Galaxy{x, y, z, vx, vy, vz, Mag_u, Mag_g, Mag_r, Mag_i, Mag_z, BulgeMag_u,
                                 BulgeMag_g, BulgeMag_r, BulgeMag_i, BulgeMag_z, StellarMass,
                                 BulgeMass, ColdGas, HotGas, EjectedMass, BlackHoleMass, Sfr});
         }
@@ -79,8 +79,8 @@ std::vector<Particle> read_in_Millennium_Run_galaxy_catalog(const std::string Mi
 
         p.resize(Total);                            // vector of Particles p
         
-        Particle x;
-        int L = x.size();                           // number of parameter of each Particle
+        Galaxy x;
+        int L = x.size();                           // number of parameter of each Galaxy
         float* a = new float[Total * L];
 
         for(int i = 0; i < L; ++i)
